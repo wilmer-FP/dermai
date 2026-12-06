@@ -33,7 +33,9 @@ def get_engine() -> Engine:
 def make_engine(url: str, echo: bool = False) -> Engine:
     """Engine de PostgreSQL (desarrollo) o SQLite (demo desplegada, sin servidor de base de datos)."""
     if not url.startswith("sqlite"):
-        return create_engine(url, echo=echo, pool_pre_ping=True)
+        # Sessions in UTC: timestamps leave the API with the same offset whatever the server's TimeZone.
+        connect_args = {"options": "-c timezone=UTC", "connect_timeout": 10}
+        return create_engine(url, echo=echo, pool_pre_ping=True, connect_args=connect_args)
 
     # FastAPI usa varios hilos; SQLite necesita permitirlo y activar las claves foráneas.
     engine = create_engine(url, echo=echo, connect_args={"check_same_thread": False})
