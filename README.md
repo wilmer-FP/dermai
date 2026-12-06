@@ -1,170 +1,165 @@
 # DermAI
 
-**DermAI** es un prototipo web de investigación experimental para analizar fotografías de lesiones cutáneas, con especial interés en las características visuales asociadas al **tejido necrótico**. Es un proyecto de portafolio que combina Ingeniería de Sistemas y Medicina.
+Experimental web prototype that analyzes photographs of skin lesions and estimates how much of the lesion shows visual features associated with **necrotic tissue**. It combines an OpenCV heuristic with a small U-Net segmentation model, and runs either behind a FastAPI backend or entirely in the browser.
 
-> ⚠️ **Advertencia:** DermAI es un prototipo con fines **educativos y experimentales**. **No es una herramienta de diagnóstico médico**, no ha sido validado clínicamente y no sustituye la evaluación de profesionales sanitarios. Ningún resultado generado por el sistema debe usarse para tomar decisiones clínicas.
+> **Not a medical device.** DermAI is an educational and experimental prototype. It has not been clinically validated, does not provide a diagnosis and must not be used for clinical decisions.
 
-**URL de despliegue:** <https://wilmer-fp.github.io/dermai/>. El modo navegador permite elegir el **modelo entrenado real (ONNX Runtime Web)** o la heurística OpenCV.js. Las fotos no se envían a ningún servidor. Publicación y verificación: [docs/deployment.md](docs/deployment.md).
+**Live demo:** <https://wilmer-fp.github.io/dermai/> — runs fully in your browser; photos are never uploaded to a server.
+· [Leer en español](README.es.md)
 
----
+![Analysis result for a synthetic test image: processed image with the analyzed region, and the color composition of the lesion](docs/images/analysis-result.png)
 
-## Problema a investigar
+<sub>Synthetic test image; no patient data. The interface is currently in Spanish.</sub>
 
-La valoración visual de lesiones cutáneas, en particular la identificación de tejido necrótico en heridas, depende en gran medida de la experiencia del observador y puede variar entre evaluadores. DermAI explora si el procesamiento de imágenes y el aprendizaje profundo pueden extraer de forma reproducible características visuales (color, textura, bordes, proporción de áreas) que ayuden a **estudiar** estos patrones en un entorno controlado de investigación.
+## Problem
 
-## Qué hace
+Visual assessment of wounds, and of necrotic tissue in particular, depends heavily on the observer's experience and varies between evaluators. DermAI explores whether image processing and deep learning can extract color, texture, border and area features **reproducibly**, so these patterns can be studied in a controlled research setting.
 
-- **Subida segura de fotografías JPG/PNG.**
-  - Se valida el contenido real del archivo, no solo su extensión.
-  - Se eliminan sus metadatos (EXIF, ubicación GPS).
-- **Dos métodos de análisis:**
-  - **Heurística de OpenCV:** normaliza tamaño y color, separa la lesión de la piel circundante y clasifica sus píxeles por color (negro, amarillo y rojo).
-  - **Modelo experimental de PyTorch:** U-Net con encoder ResNet-18 que segmenta 6 tipos de tejido de herida. Es una **prueba de concepto** entrenada con 13 imágenes públicas.
-- **Resultados explicados:**
-  - Proporción de la lesión compatible con tejido necrótico y composición por tejido.
-  - Imagen procesada con leyenda y aviso incrustado.
-  - Características de color, textura (GLCM), bordes y forma, y avisos de calidad de la foto.
-- **Historial** paginado y filtrable, reanálisis y borrado completo de una imagen con sus análisis.
-- **Dos modos de ejecución:**
-  - con servidor (API FastAPI);
-  - todo en el navegador, con el modelo entrenado exportado a ONNX o la heurística TypeScript + OpenCV.js, y los datos en IndexedDB. No hay sustitución automática de métodos.
-- **Entrenamiento reproducible:**
-  - Se registran configuración, versiones, semilla y hashes de los datos.
-  - Validación cruzada y comparación con la heurística.
-  - Ficha del modelo y registro de versiones en la base de datos.
+## Features
 
-## Resultados del modelo (prueba de concepto)
+- **Safe uploads (JPG/PNG):** the real file content is validated, not just its extension, and metadata (EXIF, GPS, PNG text) is stripped.
+- **Two analysis methods, chosen explicitly** (no silent fallback from one to the other):
+  - **OpenCV heuristic:** normalizes size and color, separates the lesion from the surrounding skin and classifies pixels by color in CIELAB.
+  - **Experimental model:** U-Net with a ResNet-18 encoder that segments 6 wound tissue types. A proof of concept trained on 13 public images.
+- **Explained results:** share of the lesion compatible with necrotic tissue, composition by tissue, processed image with legend and embedded disclaimer, color/texture (GLCM)/border/shape features and photo quality warnings.
+- **History:** paginated and filterable, with re-analysis and full deletion of an image and its analyses.
+- **Two run modes:**
+  - **Server:** React frontend + FastAPI + PostgreSQL.
+  - **Browser only:** the trained model exported to ONNX (ONNX Runtime Web) or the heuristic ported to TypeScript + OpenCV.js, with data stored in IndexedDB. This is what the public demo uses.
+- **Reproducible training:** configuration, library versions, seed and data hashes are recorded; cross-validation against the heuristic; model card and model version registry in the database.
 
-| Validación cruzada de 5 particiones (13 imágenes) | Modelo | Heurística |
+## Model results (proof of concept)
+
+| 5-fold cross-validation (13 images) | Model | Heuristic |
 |---|---|---|
-| Dice sin fondo, media por partición | 0,69 ± 0,18 | — |
-| Dice sin fondo, agregado | 0,87 | 0,20 |
-| Error medio en la proporción necrótica | 0,017 | 0,139 |
+| Foreground Dice, mean per fold | 0.69 ± 0.18 | — |
+| Foreground Dice, aggregated | 0.87 | 0.20 |
+| Mean absolute error of the necrotic ratio | 0.017 | 0.139 |
 
-Con 13 imágenes, estas cifras **no son representativas**. El modelo falla con fotos que incluyen piel sana y su confianza no está calibrada. Ver [docs/model.md](docs/model.md).
+With 13 images these numbers are **not representative**. The model fails on photos that include healthy skin and its confidence is not calibrated. Details in [docs/model.md](docs/model.md).
 
-## Tecnologías
+## Tech stack
 
-| Capa | Tecnología |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite 7, React Router 7; OpenCV.js 5 e IndexedDB en modo navegador |
+| Frontend | React 19, TypeScript, Vite 7, React Router 7; OpenCV.js 5, ONNX Runtime Web and IndexedDB in browser mode |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic |
-| Base de datos | PostgreSQL 16 (Docker) |
-| Procesamiento de imágenes | OpenCV 5, NumPy, Pillow |
-| Inteligencia artificial | PyTorch 2.11 + CUDA 12.8, torchvision |
-| Calidad | pytest, Vitest + Testing Library, ruff, cobertura con pytest-cov y v8 |
+| Database | PostgreSQL 16 (Docker); SQLite for the optional hosted API demo |
+| Image processing | OpenCV 5, NumPy, Pillow |
+| Machine learning | PyTorch 2.11, torchvision; ONNX export |
+| Quality | pytest, Vitest + Testing Library, ruff, mypy, TypeScript, CodeQL, Dependabot |
 
-## Arquitectura
+## Architecture
 
 ```
 ┌──────────────────┐  HTTP/JSON (proxy /api)  ┌──────────────────────┐   SQL   ┌──────────────┐
-│ Frontend         │ ───────────────────────▶ │ Backend FastAPI      │ ──────▶ │ PostgreSQL   │
+│ Frontend         │ ───────────────────────▶ │ FastAPI backend      │ ──────▶ │ PostgreSQL   │
 │ React + TS (Vite)│ ◀─────────────────────── │ api · services       │ ◀────── │ (Docker)     │
 └──────────────────┘                          └──────────┬───────────┘         └──────────────┘
-                                                         │ módulo Python
+                                                         │ Python package
                                      ┌───────────────────┼────────────────────┐
                                      ▼                   ▼                    ▼
                            ┌──────────────────┐ ┌──────────────────┐ ┌────────────────┐
                            │ ai/preprocessing │ │ ai/models        │ │ storage/       │
-                           │ OpenCV           │ │ PyTorch (U-Net)  │ │ imágenes       │
+                           │ OpenCV           │ │ PyTorch (U-Net)  │ │ images         │
                            └──────────────────┘ └──────────────────┘ └────────────────┘
 ```
 
-Detalle en [docs/architecture.md](docs/architecture.md).
+The backend follows a layered layout (`api` → `services` → `models`/`schemas`). In browser mode, chosen at build time, the frontend's data client (`services/api.ts`) sends every call to a local implementation (`services/localBackend.ts`) instead of the API, so the pages are the same in both modes. More in [docs/architecture.md](docs/architecture.md).
 
-## Estructura del repositorio
+## Repository layout
 
 ```
 dermai/
-├── backend/        # API REST: app/ (api, core, models, schemas, services, cli), alembic/
-├── frontend/       # Aplicación React + TypeScript (src/: pages, components, hooks, services, types)
-├── ai/
-│   ├── preprocessing/  # Pipeline de OpenCV (heurística)
-│   ├── models/         # U-Net, datos, aumento, inferencia
-│   ├── evaluation/     # Métricas de segmentación
-│   ├── experiments/    # train.py y configuraciones (ejecuciones en runs/, no versionadas)
-│   └── datasets/       # README del dataset (los datos no se versionan)
-├── tests/          # backend/ y ai/ (las pruebas del frontend están junto a su código)
-├── deploy/         # Space de Hugging Face (Dockerfile, arranque, publicación)
-├── .github/        # GitHub Actions: CI y despliegue del frontend en Pages
-├── scripts/        # db-init.ps1, test-all.ps1, build-space.ps1
-├── storage/        # Imágenes subidas (no versionado)
-└── docs/           # Documentación
+├── backend/        # REST API: app/ (api, core, models, schemas, services, cli) and alembic/
+├── frontend/       # React + TypeScript app; scripts/fetch-model.mjs downloads the ONNX model
+├── ai/             # preprocessing (heuristic), models (U-Net), evaluation, experiments
+├── tests/          # backend and ai tests (frontend tests live next to their code)
+├── deploy/         # optional Hugging Face Space for the API
+├── scripts/        # Windows PowerShell helpers, model export, fixtures
+├── docs/           # documentation (Spanish)
+├── pyproject.toml  # Python package, dependencies and tool settings
+└── Makefile        # Linux/macOS tasks
 ```
 
-## Inicio rápido (Windows)
+## Getting started
 
-Requisitos: Python 3.12, Node.js 20+ y Docker Desktop. Guía completa, con PyTorch, modelo y problemas frecuentes, en **[docs/installation.md](docs/installation.md)**.
+Requirements: Python 3.12+, Node.js 22+ and Docker. PyTorch is optional (only for the experimental model on the server).
+
+**Linux / macOS**
+
+```bash
+make install        # Python package (editable) + frontend dependencies
+make db-up          # creates .env with a random password and starts PostgreSQL 16
+make migrate
+make api            # http://127.0.0.1:8000 (OpenAPI docs at /docs)
+make web            # http://127.0.0.1:5173, in another terminal
+```
+
+**Windows (PowerShell)**
 
 ```powershell
-# 1. Backend y base de datos
 py -3.12 -m venv backend\.venv; .\backend\.venv\Scripts\python -m pip install -e ".[dev]"
 powershell -ExecutionPolicy Bypass -File scripts\db-init.ps1
 cd backend; .\.venv\Scripts\python -m alembic upgrade head; cd ..
-
-# 2. Frontend
 npm install --prefix frontend
+.\backend\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload   # terminal 1
+npm run dev --prefix frontend                                                     # terminal 2
 ```
 
-```powershell
-# Terminal 1: API en http://127.0.0.1:8000 (documentación en /docs)
-.\backend\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload
+Optional pieces:
+
+- **Browser model:** `npm run fetch-model --prefix frontend` downloads the ONNX model (55 MB) from its GitHub Release and verifies its SHA-256. The weights are not stored in Git.
+- **Server-side model:** `make install-ml` (or the PyTorch commands in [docs/installation.md](docs/installation.md)), then train and register a model.
+
+Full guide, CUDA setup and troubleshooting: [docs/installation.md](docs/installation.md).
+
+## Tests
+
+```bash
+make check          # ruff, mypy, tsc, pytest, Vitest and the production build
 ```
 
-```powershell
-# Terminal 2: interfaz en http://127.0.0.1:5173
-npm run dev --prefix frontend
-```
+On Windows: `powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1`.
 
-## Pruebas
+The suites cover the API and services, PostgreSQL integration (run when `DATABASE_URL` points to PostgreSQL), a miniature end-to-end training run, privacy (EXIF/GPS removal), robustness and demo mode, and **parity between the browser and Python pipelines** on synthetic images (the tests require at least 99 % identical labels for the heuristic and 99.9 % for the model). CI runs everything on every push and pull request, with PostgreSQL as a service container. Strategy and known gaps: [docs/testing.md](docs/testing.md).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\test-all.ps1
-```
+## Documentation
 
-**249 pruebas automáticas** (107 del backend, 42 de procesamiento y modelo, 100 del frontend). Incluyen:
-- integración con PostgreSQL;
-- un entrenamiento completo en miniatura;
-- **paridad del análisis en el navegador con Python** (≥ 99,99 % de píxeles iguales);
-- privacidad (eliminación de EXIF y GPS), robustez y el modo demo.
+Detailed documentation is in Spanish.
 
-En GitHub se ejecutan automáticamente en cada `push` (GitHub Actions).
-
-Ver [docs/testing.md](docs/testing.md).
-
-## Documentación
-
-| Documento | Contenido |
+| Document | Content |
 |---|---|
-| [Instalación](docs/installation.md) | Puesta en marcha paso a paso y problemas frecuentes |
-| [Despliegue](docs/deployment.md) | Demo gratuita en GitHub Pages con análisis en el navegador; despliegue opcional de la API |
-| [Arquitectura](docs/architecture.md) | Componentes, comunicación y flujo |
-| [Base de datos](docs/database.md) | Modelo entidad-relación, migraciones y PostgreSQL en Docker |
-| [API REST](docs/api.md) | Endpoints, validaciones, respuestas y errores |
-| [Frontend](docs/frontend.md) | Vistas, conexión con la API y organización |
-| [Procesamiento de imágenes](docs/image-processing.md) | Pipeline de OpenCV, clasificación por color y características |
-| [Modelo experimental](docs/model.md) | Revisión de datos, U-Net, entrenamiento, resultados y limitaciones |
-| [Pruebas](docs/testing.md) | Estrategia, cobertura y lo que no está cubierto |
-| [Limitaciones](docs/limitations.md) | Limitaciones clínicas, técnicas, de sesgo y de privacidad |
-| [Consideraciones éticas](docs/ethics.md) | Uso no diagnóstico, privacidad, licencias, equidad y seguridad |
-| [Alcance](docs/project-scope.md) · [Hoja de ruta](docs/development-roadmap.md) | Objetivos, criterios de éxito y etapas |
+| [Installation](docs/installation.md) | Step-by-step setup and troubleshooting |
+| [Deployment](docs/deployment.md) | Free browser-only demo on GitHub Pages; model hosting; optional API deployment |
+| [Architecture](docs/architecture.md) | Components, communication and flow |
+| [Database](docs/database.md) | Entity-relationship model, migrations, PostgreSQL in Docker |
+| [REST API](docs/api.md) | Endpoints, validation, responses and errors |
+| [Frontend](docs/frontend.md) | Views, API connection and structure |
+| [Image processing](docs/image-processing.md) | OpenCV pipeline, color classification and features |
+| [Experimental model](docs/model.md) | Data review, U-Net, training, results and limitations |
+| [Testing](docs/testing.md) | Strategy, coverage and what is not covered |
+| [Limitations](docs/limitations.md) | Clinical, technical, bias and privacy limitations |
+| [Ethics](docs/ethics.md) | Non-diagnostic use, privacy, licenses, fairness and safety |
+| [Scope](docs/project-scope.md) · [Roadmap](docs/development-roadmap.md) | Goals, success criteria and stages |
+| [Changelog](CHANGELOG.md) | Notable changes per version |
 
-## Consideraciones éticas
+## Limitations
 
-- **Uso no diagnóstico.** El aviso está siempre visible en la interfaz, en cada respuesta de la API y en la imagen procesada.
-- **Privacidad.** No se piden datos personales, se eliminan los metadatos de las fotos y el usuario puede borrar sus imágenes.
-- **Datos de entrenamiento.** Son públicos y con licencia explícita, citados en la aplicación; no hay imágenes clínicas en el repositorio.
-- **Métricas honestas.** Se documentan los fallos conocidos y la falta de evaluación de sesgos por tono de piel.
-- **Sin autenticación.** La versión con servidor no debe exponerse a internet sin el modo demo. La demo pública no tiene servidor: todo ocurre en el navegador del visitante.
+- **Clinical:** no clinical validation; "compatible with necrotic tissue" means "dark-colored" for the heuristic, or "similar to what the model saw labeled as necrosis".
+- **Data:** the model was trained on 13 images (2 with necrosis); its metrics are not representative and its confidence is not calibrated.
+- **Bias:** performance has not been measured across skin tones, cameras or lighting.
+- **Security:** the server mode has no authentication and must not be exposed to the internet outside demo mode. The public demo has no server at all.
+- **Processing:** analyses run synchronously inside the request; there is no job queue yet.
 
-Detalle en [docs/ethics.md](docs/ethics.md) y [docs/limitations.md](docs/limitations.md).
+Full list: [docs/limitations.md](docs/limitations.md).
 
-## Licencia
+## License
 
-- **Código:** [MIT](LICENSE).
-- **Dataset WoundTissue y pesos del modelo:** CC BY-NC-SA 4.0 (uso no comercial), separados de la licencia MIT. El dataset no se distribuye. El ONNX verificado se incluye con su [licencia y atribución](frontend/public/models/dermai/NOTICE.md); otros checkpoints permanecen excluidos.
+- **Code:** [MIT](LICENSE).
+- **Model weights and the WoundTissue dataset:** CC BY-NC-SA 4.0 (non-commercial), separate from the MIT license. The dataset is not distributed. The verified ONNX model is published as a GitHub Release asset with its [license and attribution](frontend/public/models/dermai/NOTICE.md).
 
-## Créditos
+## Credits
 
-- Dataset **WoundTissue**: M. A. Kabir, N. Roy, M. E. Hossain, J. Featherston y S. Ahmed, *Deep Learning for Wound Tissue Segmentation: A Comprehensive Evaluation using A Novel Dataset*, arXiv:2502.10652, 2025. Licencia CC BY-NC-SA 4.0: el modelo entrenado con él solo puede usarse con fines no comerciales.
-- Encoder inicial ResNet-18 de torchvision. Código PyTorch/torchvision (BSD-3-Clause), ONNX Runtime (MIT), OpenCV (Apache 2.0), FastAPI (MIT), React (MIT). La licencia de código torchvision no concede derechos sobre imágenes de ImageNet; véase su aviso oficial y `NOTICE.md` del modelo.
+- **WoundTissue** dataset: M. A. Kabir, N. Roy, M. E. Hossain, J. Featherston and S. Ahmed, *Deep Learning for Wound Tissue Segmentation: A Comprehensive Evaluation using A Novel Dataset*, arXiv:2502.10652, 2025. CC BY-NC-SA 4.0: the model trained on it may only be used for non-commercial purposes.
+- ResNet-18 encoder initialized from torchvision. PyTorch/torchvision (BSD-3-Clause), ONNX Runtime (MIT), OpenCV (Apache 2.0), FastAPI (MIT), React (MIT). The torchvision code license grants no rights over ImageNet images; see its official notice and the model's `NOTICE.md`.
