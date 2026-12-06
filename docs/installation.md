@@ -9,7 +9,7 @@ Instrucciones para poner en marcha DermAI desde cero en un equipo Windows. Todos
 | Herramienta | Versión probada | Para qué |
 |---|---|---|
 | Python | 3.12 | Backend, procesamiento de imágenes y modelo |
-| Node.js | 20 o superior (probado con 24) | Frontend |
+| Node.js | 22 o superior (CI: 22; probado también con 24) | Frontend |
 | Docker Desktop | Cualquiera reciente | PostgreSQL 16 de desarrollo |
 | GPU NVIDIA (opcional) | Probado con RTX 5060 (CUDA 12.8) | Entrenar el modelo; la inferencia funciona en CPU |
 

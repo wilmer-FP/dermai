@@ -2,7 +2,7 @@
   "name": "dermai-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "Interfaz web de DermAI (prototipo experimental, no diagn\u00c3\u00b3stico).",
+  "description": "DermAI web interface (experimental prototype, not a diagnostic tool).",
   "type": "module",
   "scripts": {
     "dev": "vite",
