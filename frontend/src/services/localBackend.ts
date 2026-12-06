@@ -1,6 +1,7 @@
 // Modo navegador: implementa las mismas operaciones que la API REST, pero con IndexedDB y la
 // modelo ONNX o la heurística de OpenCV.js. Nada se envía a ningún servidor.
 
+import { version as packageVersion } from "../../package.json";
 import manifest from "../../public/models/dermai/manifest.json";
 import { DISCLAIMER_TEXT } from "../components/Disclaimer";
 import type { RgbImage } from "../analysis/heuristic";
@@ -20,7 +21,7 @@ import {
   type StoredImage,
 } from "./localStore";
 
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = packageVersion;
 const STAMP_TEXTS = [
   "DermAI · resultado experimental, no es un diagnóstico médico",
   "DermAI · experimental, no diagnóstico",

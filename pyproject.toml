@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dermai"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Educational prototype for experimental analysis of skin lesion photographs. Not a diagnostic tool."
 readme = "README.md"
 license = "MIT"
@@ -44,6 +44,10 @@ export = [
 [project.urls]
 Demo = "https://wilmer-fp.github.io/dermai/"
 Source = "https://github.com/wilmer-FP/dermai"
+
+[tool.hatch.version]
+# Single source of truth: the version the API reports in /health.
+path = "backend/app/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 # Two top-level packages: the FastAPI backend (`app`) and the image analysis module (`ai`).
