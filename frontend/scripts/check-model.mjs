@@ -1,8 +1,10 @@
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const root = new URL('../public/models/dermai/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', root), 'utf8'));
-const model = readFileSync(new URL('model.onnx', root));
+const modelPath = new URL('model.onnx', root);
+if (!existsSync(modelPath)) throw new Error('model.onnx is missing: run `npm run fetch-model`.');
+const model = readFileSync(modelPath);
 if (model.length !== manifest.bytes || createHash('sha256').update(model).digest('hex') !== manifest.sha256) {
   throw new Error('model.onnx is missing or does not match manifest.json: run `npm run fetch-model`.');
 }
