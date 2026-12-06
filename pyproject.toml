@@ -32,6 +32,7 @@ dev = [
     "httpx==0.28.1",
     "pytest-cov==7.1.0",
     "ruff==0.17.4",
+    "mypy==2.4.1",
 ]
 # Exporting the trained checkpoint to ONNX (scripts/export-browser-model.py).
 export = [
@@ -57,3 +58,20 @@ filterwarnings = [
     # Starlette TestClient warning about an anyio alias; unrelated to DermAI.
     "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
 ]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["backend/app", "ai"]
+exclude = ["^ai/datasets/", "^ai/experiments/runs/"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# PyTorch is optional and installed from its own index; treat it as untyped so the check
+# gives the same result with or without it installed.
+module = ["torch", "torch.*", "torchvision", "torchvision.*"]
+follow_imports = "skip"
+ignore_missing_imports = true

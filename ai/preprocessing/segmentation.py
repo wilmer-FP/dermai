@@ -76,7 +76,7 @@ def segment_lesion(lab: np.ndarray, valid: np.ndarray, config: PipelineConfig) -
         full = np.ones((height, width), dtype=bool)
         return Segmentation(full, skin_tuple, None, True, 1.0)
 
-    distance = color_distance(lab, skin).astype(np.float32)
+    distance: np.ndarray = color_distance(lab, skin).astype(np.float32)
     distance = cv2.GaussianBlur(distance, (0, 0), max(1.0, 0.01 * max(height, width)))
     max_distance = float(distance.max())
     if max_distance < config.min_lesion_delta_e:

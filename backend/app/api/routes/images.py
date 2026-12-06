@@ -6,14 +6,14 @@ from fastapi.responses import FileResponse
 from app.api.deps import DbSession, Limit, Offset, RateLimited, SessionId, SettingsDep, StorageDep
 from app.core.exceptions import NotFoundError
 from app.schemas.analysis import AnalysisCreate, AnalysisRead
-from app.schemas.common import ErrorResponse, Page
+from app.schemas.common import ErrorResponse, OpenApiResponses, Page
 from app.schemas.image import ImageRead
 from app.services import analysis_service, image_service
 
 router = APIRouter(prefix="/images", tags=["images"])
 
-NOT_FOUND = {404: {"model": ErrorResponse, "description": "Imagen no encontrada"}}
-DEMO_ERRORS = {
+NOT_FOUND: OpenApiResponses = {404: {"model": ErrorResponse, "description": "Imagen no encontrada"}}
+DEMO_ERRORS: OpenApiResponses = {
     400: {"model": ErrorResponse, "description": "Modo demo: falta el identificador de sesión"},
     429: {"model": ErrorResponse, "description": "Modo demo: límite de peticiones alcanzado"},
 }

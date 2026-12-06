@@ -40,7 +40,7 @@ from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
 from ai.evaluation.metrics import area_ratio, confusion_matrix, segmentation_metrics  # noqa: E402
 from ai.models.classes import GROUPS, WOUNDTISSUE_CLASSES, group_indices  # noqa: E402
-from ai.models.data import find_samples, read_sample  # noqa: E402
+from ai.models.data import Sample, find_samples, read_sample  # noqa: E402
 from ai.models.inference import LoadedModel, predict_probabilities, resolve_device, save_checkpoint  # noqa: E402
 from ai.models.transforms import augment, normalize  # noqa: E402
 from ai.models.unet import ARCHITECTURE, UNetResNet18  # noqa: E402
@@ -107,7 +107,7 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def environment_info(device: torch.device, samples) -> dict[str, Any]:
+def environment_info(device: torch.device, samples: list[Sample]) -> dict[str, Any]:
     return {
         "python": sys.version.split()[0],
         "platform": platform.platform(),
@@ -139,7 +139,7 @@ class CropDataset(Dataset):
     def __len__(self) -> int:
         return len(self.items) * self.samples_per_image
 
-    def __getitem__(self, index: int):
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
         rng = np.random.default_rng((self.seed, self.epoch, index))
         image, mask = self.items[index % len(self.items)]
         image, mask = augment(image, mask, self.size, rng)
@@ -224,10 +224,10 @@ def make_folds(count: int, folds: int, seed: int) -> list[np.ndarray]:
     return [fold for fold in np.array_split(order, min(folds, count)) if fold.size]
 
 
-def evaluate_heuristic(items, names) -> dict[str, Any]:
+def evaluate_heuristic(items: list[tuple[np.ndarray, np.ndarray]], names: list[str]) -> dict[str, Any]:
     """Aplica la heurística de ai/preprocessing a las mismas imágenes y la compara con las máscaras."""
     matrix = np.zeros((len(GROUPS), len(GROUPS)), dtype=np.int64)
-    per_image = []
+    per_image: list[dict[str, Any]] = []
     lookup = np.zeros(256, dtype=np.int64)
     for code, group in HEURISTIC_TO_GROUP.items():
         lookup[code] = group
@@ -253,7 +253,13 @@ def evaluate_heuristic(items, names) -> dict[str, Any]:
     }
 
 
-def cross_validate(items, names, config: TrainConfig, device: torch.device, history) -> dict[str, Any]:
+def cross_validate(
+    items: list[tuple[np.ndarray, np.ndarray]],
+    names: list[str],
+    config: TrainConfig,
+    device: torch.device,
+    history: list[dict[str, Any]],
+) -> dict[str, Any]:
     matrix_classes = np.zeros((NUM_CLASSES, NUM_CLASSES), dtype=np.int64)
     matrix_groups = np.zeros((len(GROUPS), len(GROUPS)), dtype=np.int64)
     per_image, per_fold = [], []
@@ -302,7 +308,7 @@ def cross_validate(items, names, config: TrainConfig, device: torch.device, hist
     }
 
 
-def dataset_summary(items, names) -> dict[str, Any]:
+def dataset_summary(items: list[tuple[np.ndarray, np.ndarray]], names: list[str]) -> dict[str, Any]:
     pixels = np.zeros(NUM_CLASSES, dtype=np.int64)
     images_with = np.zeros(NUM_CLASSES, dtype=np.int64)
     for _, mask in items:

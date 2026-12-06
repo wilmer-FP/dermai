@@ -25,6 +25,7 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu -r ai/requirements.txt
           python -m pip install -e ".[dev]"
       - run: python -m ruff check .
+      - run: python -m mypy
       - run: python -m pytest -rs --cov=backend/app --cov=ai --cov-report=term:skip-covered
 
   frontend:

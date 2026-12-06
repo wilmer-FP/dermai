@@ -7,12 +7,12 @@ from app.api.deps import DbSession, Limit, Offset, SessionId, StorageDep
 from app.core.exceptions import NotFoundError
 from app.models import AnalysisStatus
 from app.schemas.analysis import AnalysisRead
-from app.schemas.common import ErrorResponse, Page
+from app.schemas.common import ErrorResponse, OpenApiResponses, Page
 from app.services import analysis_service
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
 
-NOT_FOUND = {404: {"model": ErrorResponse, "description": "Análisis no encontrado"}}
+NOT_FOUND: OpenApiResponses = {404: {"model": ErrorResponse, "description": "Análisis no encontrado"}}
 
 
 @router.get("", response_model=Page[AnalysisRead], summary="Historial de análisis")

@@ -31,6 +31,7 @@ if (-not (Test-Path $python)) {
 Push-Location $root
 try {
     Invoke-Step "Ruff: lint de Python" { & $python -m ruff check . }
+    Invoke-Step "Mypy: tipos de Python" { & $python -m mypy }
     Invoke-Step "Pytest: backend e IA, con cobertura" {
         & $python -m pytest -rs --cov=backend/app --cov=ai --cov-report=term:skip-covered
     }
