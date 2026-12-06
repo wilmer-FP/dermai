@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "prebuild": "node scripts/check-model.mjs"
+    "prebuild": "node scripts/check-model.mjs",
+    "fetch-model": "node scripts/fetch-model.mjs"
   },
   "dependencies": {
     "@techstark/opencv-js": "^5.0.0-release.1",
