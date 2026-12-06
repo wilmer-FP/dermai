@@ -2,6 +2,8 @@
 
 Instrucciones para poner en marcha DermAI desde cero en un equipo Windows. Todos los comandos son de **PowerShell** y se ejecutan desde la raíz del proyecto, salvo que se indique otra cosa.
 
+> **Linux y macOS:** el `Makefile` de la raíz reúne los mismos pasos (`make help` los lista): `make install`, `make install-ml`, `make db-up`, `make migrate`, `make api`, `make web` y `make check`. Requiere Python 3.12+, Node.js 22+, Docker y `make`.
+
 ## 1. Requisitos
 
 | Herramienta | Versión probada | Para qué |
