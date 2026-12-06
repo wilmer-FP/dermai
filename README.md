@@ -98,7 +98,7 @@ Requisitos: Python 3.12, Node.js 20+ y Docker Desktop. Guía completa, con PyTor
 
 ```powershell
 # 1. Backend y base de datos
-cd backend; py -3.12 -m venv .venv; .\.venv\Scripts\python -m pip install -r requirements-dev.txt; cd ..
+py -3.12 -m venv backend\.venv; .\backend\.venv\Scripts\python -m pip install -e ".[dev]"
 powershell -ExecutionPolicy Bypass -File scripts\db-init.ps1
 cd backend; .\.venv\Scripts\python -m alembic upgrade head; cd ..
 

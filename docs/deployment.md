@@ -18,7 +18,7 @@ arquitectura, normalización, clases y cantidad de imágenes. No entrena.
 Desde la raíz, con las dependencias normales de backend e IA instaladas:
 
 ```powershell
-.\backend\.venv\Scripts\python -m pip install -r ai/requirements-export.txt
+.\backend\.venv\Scripts\python -m pip install -e ".[export]"
 .\backend\.venv\Scripts\python scripts/export-browser-model.py --run ai/experiments/runs/20261105T231652Z_unet-resnet18-woundtissue
 npm ci --prefix frontend
 npm test --prefix frontend

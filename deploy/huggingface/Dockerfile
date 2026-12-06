@@ -12,14 +12,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN useradd --create-home --uid 1000 user
 WORKDIR /app
 
-# Dependencias primero (capa reutilizable). PyTorch en su versión solo para CPU (más ligera).
-COPY backend/requirements.txt /tmp/requirements-backend.txt
+# PyTorch primero (capa reutilizable), en su versión solo para CPU (más ligera).
 COPY ai/requirements.txt /tmp/requirements-ai.txt
-RUN pip install -r /tmp/requirements-backend.txt \
-    && pip install --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-ai.txt
+RUN pip install --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-ai.txt
 
+COPY --chown=user:user pyproject.toml README.md LICENSE /app/
 COPY --chown=user:user backend /app/backend
 COPY --chown=user:user ai /app/ai
+# Instalación editable: PROJECT_ROOT sigue siendo /app, igual que en desarrollo.
+RUN pip install -e /app
 COPY --chown=user:user model /app/model
 COPY --chown=user:user start.sh /app/start.sh
 

@@ -32,7 +32,9 @@ New-Item -ItemType Directory -Force "$build\backend", "$build\ai", "$build\model
 # Backend: aplicacion, migraciones y dependencias
 Copy-Item -Recurse (Join-Path $root "backend\app") "$build\backend\app"
 Copy-Item -Recurse (Join-Path $root "backend\alembic") "$build\backend\alembic"
-Copy-Item (Join-Path $root "backend\alembic.ini"), (Join-Path $root "backend\requirements.txt") "$build\backend"
+Copy-Item (Join-Path $root "backend\alembic.ini") "$build\backend"
+# pyproject.toml declara el paquete; su campo readme lo cubre el README.md del Space, copiado abajo.
+Copy-Item (Join-Path $root "pyproject.toml"), (Join-Path $root "LICENSE") $build
 
 # Modulo de IA: solo codigo de ejecucion (sin datasets, experimentos, cache ni pesos)
 Copy-Item (Join-Path $root "ai\__init__.py"), (Join-Path $root "ai\requirements.txt") "$build\ai"
