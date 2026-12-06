@@ -4,7 +4,7 @@ const root = new URL('../public/models/dermai/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', root), 'utf8'));
 const model = readFileSync(new URL('model.onnx', root));
 if (model.length !== manifest.bytes || createHash('sha256').update(model).digest('hex') !== manifest.sha256) {
-  throw new Error('ONNX missing/corrupt or Git LFS pointer: export and validate before building.');
+  throw new Error('model.onnx is missing or does not match manifest.json: run `npm run fetch-model`.');
 }
 for (const name of ['model_meta.json', 'metrics.json', 'model_card.md', 'LICENSE.txt', 'NOTICE.md', 'validation.json']) {
   if (!statSync(new URL(name, root)).size) throw new Error(`Missing model documentation: ${name}`);
