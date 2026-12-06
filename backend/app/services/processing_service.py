@@ -1,22 +1,16 @@
 """Ejecución del análisis: heurística de OpenCV (ai/preprocessing) o modelo entrenado (ai/models)."""
 
 import logging
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from ai.preprocessing import AnalysisOutput, ImageDecodeError, analyze_image_bytes, encode_png
 from app.core.config import PROJECT_ROOT
 from app.models import Analysis, AnalysisStatus, ModelVersion
 from app.services.storage import LocalStorage
 from app.services.watermark import stamp_disclaimer
-
-# El módulo `ai` vive en la raíz del repositorio, fuera de `backend/`.
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
-
-from ai.preprocessing import AnalysisOutput, ImageDecodeError, analyze_image_bytes, encode_png  # noqa: E402
 
 logger = logging.getLogger("dermai")
 

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dermai"
+version = "0.1.0"
+description = "Educational prototype for experimental analysis of skin lesion photographs. Not a diagnostic tool."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Wilmer Florez" }]
+requires-python = ">=3.12"
+# Exact pins: DermAI is an application, not a library. PyTorch is installed separately from
+# ai/requirements.txt because its package index depends on the machine (CPU or CUDA).
+dependencies = [
+    "fastapi==0.115.12",
+    "uvicorn[standard]==0.34.2",
+    "pydantic-settings==2.9.1",
+    "SQLAlchemy==2.0.41",
+    "alembic==1.16.1",
+    "psycopg[binary]==3.2.9",
+    "python-multipart==0.0.20",
+    "Pillow==11.2.1",
+    "numpy==2.5.4",
+    "opencv-python-headless==5.0.0.93",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+    "httpx==0.28.1",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.4",
+]
+# Exporting the trained checkpoint to ONNX (scripts/export-browser-model.py).
+export = [
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0",
+    "psutil==7.2.2",
+]
+
+[project.urls]
+Demo = "https://wilmer-fp.github.io/dermai/"
+Source = "https://github.com/wilmer-FP/dermai"
+
+[tool.hatch.build.targets.wheel]
+# Two top-level packages: the FastAPI backend (`app`) and the image analysis module (`ai`).
+packages = ["backend/app", "ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/backend", "tests/ai"]
+markers = [
+    "integration: requires a running PostgreSQL (skipped when unavailable)",
+]
+filterwarnings = [
+    # Starlette TestClient warning about an anyio alias; unrelated to DermAI.
+    "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
+]

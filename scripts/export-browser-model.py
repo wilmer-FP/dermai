@@ -5,7 +5,6 @@ import gzip
 import hashlib
 import json
 import platform
-import sys
 import time
 from pathlib import Path
 
@@ -16,13 +15,12 @@ import onnxruntime as ort
 import psutil
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from ai.models.classes import WOUNDTISSUE_CLASSES
+from ai.models.inference import analyze_with_model, load_model
+from ai.models.transforms import normalize, resize_longest
+from ai.preprocessing.enhancement import resize_longest_side
 
-from ai.models.classes import WOUNDTISSUE_CLASSES  # noqa: E402
-from ai.models.inference import analyze_with_model, load_model  # noqa: E402
-from ai.models.transforms import normalize, resize_longest  # noqa: E402
-from ai.preprocessing.enhancement import resize_longest_side  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def digest(path):

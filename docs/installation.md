@@ -16,13 +16,13 @@ Espacio en disco: unos 500 MB sin PyTorch y unos 4 GB con PyTorch y CUDA.
 ## 2. Backend
 
 ```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements-dev.txt
-cd ..
+py -3.12 -m venv backend\.venv
+.\backend\.venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-`requirements-dev.txt` incluye las dependencias de ejecución (FastAPI, SQLAlchemy, Pillow, OpenCV, NumPy…) y las de pruebas y linting.
+`pyproject.toml` (raíz) declara las dependencias de ejecución (FastAPI, SQLAlchemy, Pillow, OpenCV, NumPy…) y el extra `dev` añade las de pruebas y linting. La instalación es editable: instala los paquetes `app` (backend) y `ai` apuntando al código del repositorio, de modo que los cambios se ven sin reinstalar.
+
+> Si ya tenías el entorno de una versión anterior (con `requirements-dev.txt`), ejecuta una vez el comando `pip install -e ".[dev]"` anterior.
 
 ### PyTorch (opcional)
 
