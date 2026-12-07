@@ -40,8 +40,9 @@ api: ## Run the API at http://127.0.0.1:8000 (docs at /docs)
 web: ## Run the frontend at http://127.0.0.1:5173
 	npm run dev --prefix frontend
 
-lint: ## Lint the Python code
+lint: ## Lint the Python code and check migrations for blocking locks
 	$(PY) -m ruff check .
+	$(VENV)/bin/lockcheck backend/alembic/versions
 
 typecheck: ## Type-check Python (mypy) and TypeScript (tsc)
 	$(PY) -m mypy

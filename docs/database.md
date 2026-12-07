@@ -155,3 +155,10 @@ Desde `backend/`, con `DATABASE_URL` configurada en el `.env` de la raíz:
 .\.venv\Scripts\python -m alembic upgrade head --sql                        # ver el SQL sin ejecutarlo
 .\.venv\Scripts\python -m alembic revision --autogenerate -m "descripcion"  # nueva migración
 ```
+
+## 7. Migraciones sin bloqueos
+
+[lockcheck](https://github.com/Nappuccino-tlg/lockcheck) analiza `backend/alembic/versions` en `make lint`, `scripts/test-all.ps1` y la CI, y falla si una migración tomaría un bloqueo que detiene las escrituras en una tabla existente (por ejemplo, un índice creado sin `CONCURRENTLY`).
+
+- Las migraciones nuevas crean y eliminan índices con `postgresql_concurrently=True`, fuera de la transacción (`with op.get_context().autocommit_block():`).
+- `0002_image_session.py` ya estaba aplicada y la tabla `images` es pequeña: sus dos índices llevan `# lockcheck: ignore[LC002]` en lugar de reescribir una migración publicada.

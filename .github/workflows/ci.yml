@@ -43,6 +43,8 @@ jobs:
           python -m pip install -e ".[dev]"
       - run: python -m ruff check .
       - run: python -m mypy
+      - name: Check migrations for blocking locks
+        run: lockcheck backend/alembic/versions
       - name: Apply migrations
         working-directory: backend
         run: python -m alembic upgrade head
