@@ -21,7 +21,7 @@ dependencies = [
     "alembic==1.16.1",
     "psycopg[binary]==3.2.9",
     "python-multipart==0.0.20",
-    "Pillow==11.2.1",
+    "Pillow==13.0.0",
     "numpy==2.5.4",
     "opencv-python-headless==5.0.0.93",
 ]
