@@ -11,11 +11,12 @@ from collections.abc import Iterator
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.database import make_engine
 from app.models import Analysis, AnalysisStatus, Base, Image, ModelVersion
 
 pytestmark = pytest.mark.integration
@@ -26,7 +27,7 @@ def pg_engine():
     url = Settings().database_url
     if not url or not url.startswith("postgresql"):
         pytest.skip("DATABASE_URL no apunta a PostgreSQL")
-    engine = create_engine(url, connect_args={"connect_timeout": 3})
+    engine = make_engine(url)
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))

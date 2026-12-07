@@ -7,6 +7,7 @@ endpoint /health) aunque DATABASE_URL no esté configurada todavía.
 
 from collections.abc import Iterator
 from functools import lru_cache
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
@@ -32,13 +33,15 @@ def get_engine() -> Engine:
 def make_engine(url: str, echo: bool = False) -> Engine:
     """Engine de PostgreSQL (desarrollo) o SQLite (demo desplegada, sin servidor de base de datos)."""
     if not url.startswith("sqlite"):
-        return create_engine(url, echo=echo, pool_pre_ping=True)
+        # Sessions in UTC: timestamps leave the API with the same offset whatever the server's TimeZone.
+        connect_args = {"options": "-c timezone=UTC", "connect_timeout": 10}
+        return create_engine(url, echo=echo, pool_pre_ping=True, connect_args=connect_args)
 
     # FastAPI usa varios hilos; SQLite necesita permitirlo y activar las claves foráneas.
     engine = create_engine(url, echo=echo, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
-    def _enable_foreign_keys(dbapi_connection, _record) -> None:  # pragma: no cover - lo invoca SQLAlchemy
+    def _enable_foreign_keys(dbapi_connection: Any, _record: Any) -> None:  # pragma: no cover - lo invoca SQLAlchemy
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()

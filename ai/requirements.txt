@@ -1,5 +1,5 @@
 # DermAI - Dependencias del módulo de modelos (Etapa 7)
-# Se instalan en el mismo entorno del backend (backend/.venv), además de backend/requirements.txt.
+# Se instalan en el mismo entorno del backend (backend/.venv), además del paquete del proyecto (pyproject.toml).
 # Ruedas con CUDA 12.8 (necesarias para GPUs NVIDIA Blackwell, p. ej. RTX 50xx). Instalación:
 #   .\backend\.venv\Scripts\python -m pip install -r ai\requirements.txt --index-url https://download.pytorch.org/whl/cu128
 # Sin GPU NVIDIA, usar el índice https://download.pytorch.org/whl/cpu

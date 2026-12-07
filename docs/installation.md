@@ -2,12 +2,14 @@
 
 Instrucciones para poner en marcha DermAI desde cero en un equipo Windows. Todos los comandos son de **PowerShell** y se ejecutan desde la raíz del proyecto, salvo que se indique otra cosa.
 
+> **Linux y macOS:** el `Makefile` de la raíz reúne los mismos pasos (`make help` los lista): `make install`, `make install-ml`, `make db-up`, `make migrate`, `make api`, `make web` y `make check`. Requiere Python 3.12+, Node.js 22+, Docker y `make`.
+
 ## 1. Requisitos
 
 | Herramienta | Versión probada | Para qué |
 |---|---|---|
 | Python | 3.12 | Backend, procesamiento de imágenes y modelo |
-| Node.js | 20 o superior (probado con 24) | Frontend |
+| Node.js | 22 o superior (CI: 22; probado también con 24) | Frontend |
 | Docker Desktop | Cualquiera reciente | PostgreSQL 16 de desarrollo |
 | GPU NVIDIA (opcional) | Probado con RTX 5060 (CUDA 12.8) | Entrenar el modelo; la inferencia funciona en CPU |
 
@@ -16,13 +18,13 @@ Espacio en disco: unos 500 MB sin PyTorch y unos 4 GB con PyTorch y CUDA.
 ## 2. Backend
 
 ```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements-dev.txt
-cd ..
+py -3.12 -m venv backend\.venv
+.\backend\.venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-`requirements-dev.txt` incluye las dependencias de ejecución (FastAPI, SQLAlchemy, Pillow, OpenCV, NumPy…) y las de pruebas y linting.
+`pyproject.toml` (raíz) declara las dependencias de ejecución (FastAPI, SQLAlchemy, Pillow, OpenCV, NumPy…) y el extra `dev` añade las de pruebas y linting. La instalación es editable: instala los paquetes `app` (backend) y `ai` apuntando al código del repositorio, de modo que los cambios se ven sin reinstalar.
+
+> Si ya tenías el entorno de una versión anterior (con `requirements-dev.txt`), ejecuta una vez el comando `pip install -e ".[dev]"` anterior.
 
 ### PyTorch (opcional)
 
