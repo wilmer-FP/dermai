@@ -1,8 +1,8 @@
 {
   "name": "dermai-frontend",
   "private": true,
-  "version": "0.1.0",
-  "description": "Interfaz web de DermAI (prototipo experimental, no diagn\u00c3\u00b3stico).",
+  "version": "0.2.0",
+  "description": "DermAI web interface (experimental prototype, not a diagnostic tool).",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "prebuild": "node scripts/check-model.mjs"
+    "prebuild": "node scripts/check-model.mjs",
+    "fetch-model": "node scripts/fetch-model.mjs"
   },
   "dependencies": {
     "@techstark/opencv-js": "^5.0.0-release.1",

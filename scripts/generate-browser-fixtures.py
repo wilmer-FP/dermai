@@ -12,16 +12,14 @@ Escribe en frontend/src/analysis/__fixtures__/:
 
 import gzip
 import json
-import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from ai.preprocessing import analyze_image
 
-from ai.preprocessing import analyze_image  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 OUT = ROOT / "frontend" / "src" / "analysis" / "__fixtures__"
 SIZE = (240, 320)  # alto, ancho

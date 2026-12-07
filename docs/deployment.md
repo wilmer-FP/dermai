@@ -18,7 +18,7 @@ arquitectura, normalización, clases y cantidad de imágenes. No entrena.
 Desde la raíz, con las dependencias normales de backend e IA instaladas:
 
 ```powershell
-.\backend\.venv\Scripts\python -m pip install -r ai/requirements-export.txt
+.\backend\.venv\Scripts\python -m pip install -e ".[export]"
 .\backend\.venv\Scripts\python scripts/export-browser-model.py --run ai/experiments/runs/20261105T231652Z_unet-resnet18-woundtissue
 npm ci --prefix frontend
 npm test --prefix frontend
@@ -31,7 +31,23 @@ npm run preview --prefix frontend -- --base /dermai/
 Salida: `frontend/public/models/dermai/model.onnx`, manifiesto, ficha, métricas y
 `validation.json`. Conservar `LICENSE.txt` y `NOTICE.md` con cada distribución.
 `prebuild` verifica tamaño y SHA-256 del ONNX y presencia de documentación.
-No se usa Git LFS ni alojamiento externo de pesos.
+
+El ONNX (55 MB) **no se versiona en Git**. Se publica como asset de una GitHub Release
+con la etiqueta `model-v<versión>` y el nombre `<name>-<versión>.onnx` del manifiesto
+(hoy `model-v0.1.0/unet-resnet18-woundtissue-0.1.0.onnx`). `npm run fetch-model --prefix frontend`
+lo descarga y lo acepta solo si coinciden tamaño y SHA-256 con `manifest.json`; CI y el
+despliegue hacen lo mismo y guardan el archivo en caché por hash del manifiesto.
+
+Publicar una versión nueva del modelo, tras exportarla y validarla:
+
+```powershell
+gh release create model-v0.1.0 --title "Browser model v0.1.0 (CC BY-NC-SA 4.0)" --notes-file frontend/public/models/dermai/NOTICE.md
+Copy-Item frontend/public/models/dermai/model.onnx "$env:TEMP\unet-resnet18-woundtissue-0.1.0.onnx"
+gh release upload model-v0.1.0 "$env:TEMP\unet-resnet18-woundtissue-0.1.0.onnx"
+```
+
+El manifiesto, la ficha, las métricas, `LICENSE.txt` y `NOTICE.md` sí se versionan:
+son los que fijan qué archivo es válido.
 
 Contrato numérico conservado:
 

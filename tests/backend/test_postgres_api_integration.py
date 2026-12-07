@@ -12,12 +12,12 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image as PILImage
 from PIL import ImageDraw
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
-from app.core.database import get_db
+from app.core.database import get_db, make_engine
 from app.main import app
 from app.models import ModelVersion
 
@@ -29,7 +29,7 @@ def pg_engine():
     url = Settings().database_url
     if not url or not url.startswith("postgresql"):
         pytest.skip("DATABASE_URL no apunta a PostgreSQL")
-    engine = create_engine(url, connect_args={"connect_timeout": 3})
+    engine = make_engine(url)
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))

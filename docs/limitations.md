@@ -37,12 +37,12 @@ DermAI es un **prototipo educativo y experimental**. Este documento reúne sus l
 - **Procesamiento síncrono.** Los análisis se procesan dentro de la petición, en unos 50–300 ms. No hay cola de trabajos ni límites de uso.
 - **Almacenamiento local.** Las imágenes se guardan en disco local sin cifrar y sin política de retención automática; el usuario las borra a mano.
 - **Entorno de desarrollo.** La base de datos de desarrollo usa un usuario con privilegios de superusuario (comportamiento de la imagen oficial de PostgreSQL); no es apto para entornos compartidos.
-- **Plataforma.** Solo se ha probado en Windows 11 con Python 3.12, Node.js 24 y Docker Desktop.
+- **Plataforma.** El desarrollo se hizo en Windows 11 (Python 3.12, Node.js 24, Docker Desktop). La CI ejecuta lint, tipos y pruebas en Ubuntu con Python 3.12, Node.js 22 y PostgreSQL 16; macOS no se ha probado.
 
 - **Demo pública (modo navegador):**
-  - Solo ofrece la heurística; el modelo de PyTorch requiere el backend.
+  - Ofrece la heurística (OpenCV.js) y el modelo exportado a ONNX (ONNX Runtime Web); no usa el backend ni PyTorch.
   - Los datos viven en IndexedDB del navegador: se pierden si el visitante borra los datos del sitio y no se comparten entre dispositivos.
-  - La primera vez descarga unos 4 MB de OpenCV.js.
+  - La primera vez descarga OpenCV.js y, si se elige el modelo, unos 55 MB de pesos más el motor WASM.
 
 ## 6. Privacidad
 
