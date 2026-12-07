@@ -2,7 +2,7 @@
 
 Notable changes to DermAI. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-06
 
 Engineering hardening release. The analysis methods and the model are unchanged.
 
