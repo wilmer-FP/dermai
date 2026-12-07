@@ -692,7 +692,7 @@ export function analyzeHeuristic(cv: Cv, image: RgbImage, config: PipelineConfig
     const { width, height } = pre;
     const valid = pre.glare.map((g) => (g ? 0 : 1));
     const seg = segmentLesion(cv, scope, pre, valid, config);
-    let region = seg.mask.map((m, i) => (m && valid[i] ? 1 : 0));
+    let region: Uint8Array = seg.mask.map((m, i) => (m && valid[i] ? 1 : 0));
     if (!region.some((r) => r === 1)) region = seg.mask;
 
     const tissue = classifyTissue(cv, scope, pre, region, seg.skin, config);
