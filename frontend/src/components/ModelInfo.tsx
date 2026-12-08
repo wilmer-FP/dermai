@@ -34,7 +34,7 @@ export function ModelInfo({ model }: { model: ModelVersionRead }) {
   ];
 
   return (
-    <section className="card" aria-labelledby="model-title">
+    <section className="block" aria-labelledby="model-title">
       <h2 id="model-title">Sobre el modelo</h2>
       <p>
         <code>

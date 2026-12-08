@@ -20,6 +20,7 @@ const CREDITS: { name: string; use: string; license: string; url: string }[] = [
   { name: "OpenCV y OpenCV.js", use: "Procesamiento de imágenes (servidor y navegador)", license: "Apache 2.0", url: "https://opencv.org" },
   { name: "FastAPI", use: "API REST", license: "MIT", url: "https://fastapi.tiangolo.com" },
   { name: "React", use: "Interfaz web", license: "MIT", url: "https://react.dev" },
+  { name: "IBM Plex", use: "Tipografía de la interfaz, servida con la aplicación", license: "SIL OFL 1.1", url: "https://github.com/IBM/plex" },
 ];
 
 export function AboutPage() {
@@ -42,7 +43,7 @@ export function AboutPage() {
       </div>
 
       <div className="prose stack">
-        <section className="card" aria-labelledby="about-scope">
+        <section className="block" aria-labelledby="about-scope">
           <h2 id="about-scope">Qué hace y qué no hace</h2>
           <ul>
             <li>Mide características visuales de una fotografía: color, textura, bordes y forma de la lesión.</li>
@@ -54,7 +55,7 @@ export function AboutPage() {
           </ul>
         </section>
 
-        <section className="card" aria-labelledby="about-methods">
+        <section className="block" aria-labelledby="about-methods">
           <h2 id="about-methods">Métodos</h2>
           <dl className="definition-list">
             <dt>Heurística de OpenCV</dt>
@@ -71,7 +72,7 @@ export function AboutPage() {
           </dl>
         </section>
 
-        <section className="card" aria-labelledby="about-privacy">
+        <section className="block" aria-labelledby="about-privacy">
           <h2 id="about-privacy">Privacidad</h2>
           <ul>
             <li>No se piden datos personales. Usa solo imágenes que no identifiquen a nadie.</li>
@@ -88,7 +89,7 @@ export function AboutPage() {
           </ul>
         </section>
 
-        <section className="card" aria-labelledby="about-limits">
+        <section className="block" aria-labelledby="about-limits">
           <h2 id="about-limits">Limitaciones principales</h2>
           <ul>
             <li>Los resultados dependen de la iluminación, la cámara, el encuadre y el tono de piel; su sesgo no está evaluado.</li>
@@ -98,7 +99,7 @@ export function AboutPage() {
           </ul>
         </section>
 
-        <section className="card" aria-labelledby="about-credits" id="creditos">
+        <section className="block" aria-labelledby="about-credits" id="creditos">
           <h2 id="about-credits">Créditos y licencias</h2>
           <table className="metrics-table credits-table" aria-labelledby="about-credits">
             <thead>

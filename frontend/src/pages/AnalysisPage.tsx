@@ -95,7 +95,7 @@ export function AnalysisPage() {
         <div>
           <h1>Resultado del análisis</h1>
           <p className="muted">
-            Referencia <code>{shortId(analysis.id)}</code> · solicitado el {formatDate(analysis.created_at)}
+            Referencia <code>{shortId(analysis.id)}</code>, solicitado el {formatDate(analysis.created_at)}
           </p>
         </div>
         <StatusBadge status={analysis.status} />
@@ -112,7 +112,7 @@ export function AnalysisPage() {
         />
 
         <div className="stack">
-          <section className="card" aria-labelledby="result-title">
+          <section className="analysis-result" aria-labelledby="result-title">
             <h2 id="result-title">Resultado experimental</h2>
 
             {analysis.status === "pending" && (
@@ -150,15 +150,30 @@ export function AnalysisPage() {
               </div>
             )}
 
+            <div className="assessment">
+              <p className="assessment__value">{formatRatio(analysis.necrotic_area_ratio)}</p>
+              <p className="assessment__label">
+                {fromModel
+                  ? "Proporción de la herida que el modelo clasifica como necrosis"
+                  : "Proporción de la lesión con color compatible con tejido necrótico"}
+              </p>
+            </div>
+
+            {result && (
+              <>
+                <h3 className="section-title">
+                  {fromModel ? "Composición de la herida según el modelo" : "Composición por color de la región"}
+                </h3>
+                <TissueComposition composition={result.tissue_composition} fromModel={fromModel} />
+                <p className="muted small method-note">
+                  {result.method.description ||
+                    "Clasificación heurística por color. No identifica tejidos ni sustituye la valoración clínica."}
+                </p>
+              </>
+            )}
+
+            <h3 className="section-title">Detalles del análisis</h3>
             <dl className="data-list">
-              <div>
-                <dt>
-                  {fromModel
-                    ? "Proporción de la herida que el modelo clasifica como necrosis"
-                    : "Proporción de la lesión con color compatible con tejido necrótico"}
-                </dt>
-                <dd className="data-list__highlight">{formatRatio(analysis.necrotic_area_ratio)}</dd>
-              </div>
               <div>
                 <dt>Confianza del modelo</dt>
                 <dd>
@@ -195,39 +210,26 @@ export function AnalysisPage() {
               </p>
             )}
 
-            {result && (
-              <>
-                <h3 className="section-title">
-                  {fromModel ? "Composición de la herida según el modelo" : "Composición por color de la región"}
-                </h3>
-                <TissueComposition composition={result.tissue_composition} fromModel={fromModel} />
-                <p className="muted small method-note">
-                  {result.method.description ||
-                    "Clasificación heurística por color. No identifica tejidos ni sustituye la valoración clínica."}
-                </p>
-              </>
-            )}
-
             <Disclaimer text={analysis.disclaimer} variant="inline" />
           </section>
 
           {modelState.data && <ModelInfo model={modelState.data} />}
 
           {result && (
-            <section className="card" aria-labelledby="features-title">
+            <section className="block" aria-labelledby="features-title">
               <h2 id="features-title">Características extraídas</h2>
               <FeatureSummary result={result} />
             </section>
           )}
 
           {analysis.result && (
-            <details className="card raw-result">
+            <details className="block raw-result">
               <summary>Datos completos del resultado (JSON)</summary>
               <pre>{JSON.stringify(analysis.result, null, 2)}</pre>
             </details>
           )}
 
-          <section className="card" aria-labelledby="image-title">
+          <section className="block" aria-labelledby="image-title">
             <h2 id="image-title">Datos de la imagen</h2>
             <dl className="data-list">
               <div>

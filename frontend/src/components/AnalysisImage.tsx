@@ -29,7 +29,7 @@ export function AnalysisImage({ imageId, analysisId, filename, hasProcessedImage
   const src = showProcessed ? processedSrc : originalSrc;
 
   return (
-    <figure className="card figure">
+    <figure className="figure">
       {hasProcessedImage && (
         <div className="segmented" role="group" aria-label="Vista de la imagen">
           <button type="button" aria-pressed={showProcessed} onClick={() => setView("processed")}>
@@ -40,13 +40,15 @@ export function AnalysisImage({ imageId, analysisId, filename, hasProcessedImage
           </button>
         </div>
       )}
-      {src ? (
-        <img src={src} alt={showProcessed ? `Imagen procesada: ${filename}` : `Imagen analizada: ${filename}`} />
-      ) : (
-        <div className="figure__placeholder" role="status">
-          Cargando imagen…
-        </div>
-      )}
+      <div className="scale">
+        {src ? (
+          <img src={src} alt={showProcessed ? `Imagen procesada: ${filename}` : `Imagen analizada: ${filename}`} />
+        ) : (
+          <div className="figure__placeholder" role="status">
+            Cargando imagen…
+          </div>
+        )}
+      </div>
       <figcaption>
         <span className="figure__name" title={filename}>
           {filename}
