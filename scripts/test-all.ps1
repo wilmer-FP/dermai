@@ -32,6 +32,7 @@ Push-Location $root
 try {
     Invoke-Step "Ruff: lint de Python" { & $python -m ruff check . }
     Invoke-Step "Mypy: tipos de Python" { & $python -m mypy }
+    Invoke-Step "Lockcheck: bloqueos en migraciones" { & (Join-Path $root "backend\.venv\Scripts\lockcheck.exe") backend\alembic\versions }
     Invoke-Step "Pytest: backend e IA, con cobertura" {
         & $python -m pytest -rs --cov=backend/app --cov=ai --cov-report=term:skip-covered
     }

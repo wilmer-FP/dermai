@@ -33,6 +33,7 @@ dev = [
     "pytest-cov==7.1.0",
     "ruff==0.17.4",
     "mypy==2.4.1",
+    "lockcheck==0.1.0",
 ]
 # Exporting the trained checkpoint to ONNX (scripts/export-browser-model.py).
 export = [
