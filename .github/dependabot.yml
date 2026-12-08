@@ -10,9 +10,13 @@ updates:
       python-minor:
         patterns: ["*"]
         # PyTorch upgrades change the CUDA build available on download.pytorch.org,
-        # so they arrive as their own pull requests and update docs/installation.md.
+        # so they arrive in their own pull request and update docs/installation.md.
         exclude-patterns: ["torch", "torchvision"]
         update-types: [minor, patch]
+      # Each torchvision release requires a specific torch release, so the two
+      # only resolve when they are updated together.
+      pytorch:
+        patterns: ["torch", "torchvision"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
