@@ -16,6 +16,9 @@
     "fetch-model": "node scripts/fetch-model.mjs"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "5.3.1",
     "@techstark/opencv-js": "^5.0.0-release.1",
     "onnxruntime-web": "1.31.1",
     "react": "^19.1.0",

@@ -53,6 +53,12 @@ function MethodPicker({
           </label>
         );
       })}
+      {isBrowserMode() && (
+        <p className="muted small method-picker__note">
+          El modelo descarga 55 MiB la primera vez, más los motores de procesamiento. Si falla, no se usa la heurística
+          en su lugar.
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -120,16 +126,18 @@ export function UploadPage() {
         </p>
       </div>
 
-      <div className="upload-layout">
-        <form className="card upload-form" onSubmit={handleSubmit} noValidate>
+      <form className="upload-form" onSubmit={handleSubmit} noValidate>
+        <div className="upload-form__image">
           {file && previewUrl ? (
             <div className="preview">
-              <img src={previewUrl} alt="Vista previa de la imagen seleccionada" className="preview__image" />
+              <div className="scale">
+                <img src={previewUrl} alt="Vista previa de la imagen seleccionada" className="preview__image" />
+              </div>
               <div className="preview__info">
                 <p className="preview__name" title={file.name}>
                   {file.name}
                 </p>
-                <p className="muted">{formatBytes(file.size)}</p>
+                <p className="muted small">{formatBytes(file.size)}</p>
                 <button
                   type="button"
                   className="button button--secondary button--small"
@@ -145,7 +153,9 @@ export function UploadPage() {
               </div>
             </div>
           ) : (
-            <ImageDropzone onSelect={handleSelect} disabled={busy} />
+            <div className="scale">
+              <ImageDropzone onSelect={handleSelect} disabled={busy} />
+            </div>
           )}
 
           {validationError && (
@@ -153,7 +163,9 @@ export function UploadPage() {
               {validationError}
             </p>
           )}
+        </div>
 
+        <div className="upload-form__fields">
           {modelsState.error != null && <ErrorMessage error={modelsState.error} title="No se pudo consultar el modelo experimental" />}
           {activeModels.length > 0 && (
             <MethodPicker models={activeModels} value={method} onChange={setMethod} disabled={busy} />
@@ -190,32 +202,32 @@ export function UploadPage() {
             {busy && <span className="spinner spinner--light" aria-hidden="true" />}
             {PHASE_LABELS[phase]}
           </button>
-        </form>
+        </div>
+      </form>
 
-        <aside className="card how-it-works" aria-labelledby="how-it-works-title">
-          <h2 id="how-it-works-title">Cómo funciona</h2>
-          <ol className="steps">
-            <li>
-              <strong>Validación.</strong> La aplicación comprueba que el archivo sea realmente una imagen JPG o PNG.
-            </li>
-            <li>
-              <strong>Registro.</strong> La imagen se guarda sin datos personales y se crea una solicitud de análisis.
-            </li>
-            <li>
-              <strong>Procesamiento.</strong> OpenCV normaliza el tamaño y el color, separa la lesión de la piel
-              circundante y extrae características de color, textura, bordes y forma.
-            </li>
-            <li>
-              <strong>Resultado experimental.</strong> La heurística estima qué parte de la lesión tiene color
-              compatible con tejido necrótico. Si hay un modelo experimental activo, también puedes usarlo para
-              segmentar los tejidos de la herida.
-            </li>
-          </ol>
-          <p className="muted small">
-            Los resultados describen características visuales de la imagen. No son un diagnóstico.
-          </p>
-        </aside>
-      </div>
+      <section className="block how-it-works" aria-labelledby="how-it-works-title">
+        <h2 id="how-it-works-title">Cómo funciona</h2>
+        <ol className="steps">
+          <li>
+            <strong>Validación.</strong> La aplicación comprueba que el archivo sea realmente una imagen JPG o PNG.
+          </li>
+          <li>
+            <strong>Registro.</strong> La imagen se guarda sin datos personales y se crea una solicitud de análisis.
+          </li>
+          <li>
+            <strong>Procesamiento.</strong> OpenCV normaliza el tamaño y el color, separa la lesión de la piel
+            circundante y extrae características de color, textura, bordes y forma.
+          </li>
+          <li>
+            <strong>Resultado experimental.</strong> La heurística estima qué parte de la lesión tiene color
+            compatible con tejido necrótico. Si hay un modelo experimental activo, también puedes usarlo para
+            segmentar los tejidos de la herida.
+          </li>
+        </ol>
+        <p className="muted small">
+          Los resultados describen características visuales de la imagen. No son un diagnóstico.
+        </p>
+      </section>
     </>
   );
 }

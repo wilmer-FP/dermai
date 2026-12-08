@@ -21,7 +21,15 @@ export function Layout() {
       <header className="header">
         <div className="container header__inner">
           <NavLink to="/" className="brand">
-            <span className="brand__mark" aria-hidden="true" />
+            <svg className="brand__mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M22 2.5H2.5V22" fill="none" stroke="currentColor" strokeWidth="3" />
+              <path
+                d="M8 4v4M13 4v6M18 4v4M4 8h4M4 13h6M4 18h4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
             DermAI
           </NavLink>
           <nav aria-label="Principal">
@@ -46,7 +54,7 @@ export function Layout() {
         </div>
       </header>
 
-      <div className="container">
+      <div className="container notices">
         <Disclaimer />
         {demo && (
           <aside className="notice" role="note" aria-label="Demo pública">
@@ -57,8 +65,7 @@ export function Layout() {
         {browserMode && (
           <aside className="notice" role="note" aria-label="Análisis en el navegador">
             <strong>Análisis en tu navegador.</strong> Las fotos no se envían a ningún servidor: se analizan y se
-            guardan solo en este navegador. Puedes elegir la heurística o el modelo entrenado real
-            (descarga de 55 MiB más los motores de procesamiento). No hay sustitución automática entre métodos.
+            guardan solo en este navegador.
           </aside>
         )}
         {apiHealth.status === "waking" && (
