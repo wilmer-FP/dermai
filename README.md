@@ -162,4 +162,4 @@ Full list: [docs/limitations.md](docs/limitations.md).
 ## Credits
 
 - **WoundTissue** dataset: M. A. Kabir, N. Roy, M. E. Hossain, J. Featherston and S. Ahmed, *Deep Learning for Wound Tissue Segmentation: A Comprehensive Evaluation using A Novel Dataset*, arXiv:2502.10652, 2025. CC BY-NC-SA 4.0: the model trained on it may only be used for non-commercial purposes.
-- ResNet-18 encoder initialized from torchvision. PyTorch/torchvision (BSD-3-Clause), ONNX Runtime (MIT), OpenCV (Apache 2.0), FastAPI (MIT), React (MIT). The torchvision code license grants no rights over ImageNet images; see its official notice and the model's `NOTICE.md`.
+- ResNet-18 encoder initialized from torchvision. PyTorch/torchvision (BSD-3-Clause), ONNX Runtime (MIT), OpenCV (Apache 2.0), FastAPI (MIT), React (MIT), IBM Plex fonts (SIL OFL 1.1). The torchvision code license grants no rights over ImageNet images; see its official notice and the model's `NOTICE.md`.

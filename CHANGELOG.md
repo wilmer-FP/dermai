@@ -2,6 +2,13 @@
 
 Notable changes to DermAI. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The web interface was redesigned as a clinical assessment sheet: neutral surfaces and navy ink, so the tissue colors are the only saturated color on screen; an L-shaped photographic scale frames the analysed image; the result leads with the main figure and the tissue composition. Light and dark themes and the mobile layout were reworked, and the two stacked notices became compact strips.
+- IBM Plex Sans, Sans Condensed and Mono are bundled with the application instead of relying on system fonts. No font is loaded from a third-party server, so the browser-only demo still makes no external requests.
+
 ## [0.2.0] - 2026-12-06
 
 Engineering hardening release. The analysis methods and the model are unchanged.
