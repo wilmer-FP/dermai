@@ -24,6 +24,14 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+      # vitest and its plugins must share a major version.
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+        update-types: [major]
+    ignore:
+      # The type definitions follow the Node.js major used in CI and deployment (22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
