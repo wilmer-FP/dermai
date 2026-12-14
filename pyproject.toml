@@ -14,12 +14,12 @@ requires-python = ">=3.12"
 # Exact pins: DermAI is an application, not a library. PyTorch is installed separately from
 # ai/requirements.txt because its package index depends on the machine (CPU or CUDA).
 dependencies = [
-    "fastapi==0.165.2",
-    "uvicorn[standard]==0.55.0",
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
     "pydantic-settings==2.16.4",
     "SQLAlchemy==2.1.10",
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.9",
+    "psycopg[binary]==3.3.10",
     "python-multipart==0.0.34",
     "Pillow==13.0.0",
     "numpy==2.5.5",
@@ -31,7 +31,7 @@ dev = [
     "pytest==9.2.0",
     "httpx==0.29.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
     "lockcheck==0.1.0",
 ]
