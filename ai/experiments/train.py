@@ -234,7 +234,7 @@ def evaluate_heuristic(items: list[tuple[np.ndarray, np.ndarray]], names: list[s
     for (image, mask), name in zip(items, names, strict=True):
         output = analyze_image(cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
         labels = cv2.resize(output.tissue_labels, (mask.shape[1], mask.shape[0]), interpolation=cv2.INTER_NEAREST)
-        predicted = lookup[labels]
+        predicted = lookup[labels.astype(np.uint8)]
         truth = group_indices(mask)
         matrix += confusion_matrix(predicted, truth, len(GROUPS))
         per_image.append(
