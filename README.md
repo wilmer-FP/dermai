@@ -55,7 +55,13 @@ With 13 images these numbers are **not representative**. The model fails on phot
 ┌──────────────────┐  HTTP/JSON (proxy /api)  ┌──────────────────────┐   SQL   ┌──────────────┐
 │ Frontend         │ ───────────────────────▶ │ FastAPI backend      │ ──────▶ │ PostgreSQL   │
 │ React + TS (Vite)│ ◀─────────────────────── │ api · services       │ ◀────── │ (Docker)     │
-└──────────────────┘                          └──────────┬───────────┘         └──────────────┘
+└──────────────────┘   202, then polls        └──────────────────────┘         └──────┬───────┘
+                                                                          job queue   │
+                                                         ┌────────────────────────────┘
+                                              ┌──────────▼───────────┐
+                                              │ Analysis worker      │
+                                              │ python -m app.worker │
+                                              └──────────┬───────────┘
                                                          │ Python package
                                      ┌───────────────────┼────────────────────┐
                                      ▼                   ▼                    ▼
@@ -64,6 +70,8 @@ With 13 images these numbers are **not representative**. The model fails on phot
                            │ OpenCV           │ │ PyTorch (U-Net)  │ │ images         │
                            └──────────────────┘ └──────────────────┘ └────────────────┘
 ```
+
+Requesting an analysis stores it as `pending` and enqueues a job in the same transaction. A separate worker process runs the analysis and commits the result together with the end of the job, so a crash never loses an analysis or leaves it half done; it is retried. The queue is [pgconveyor](https://github.com/wilmer-FP/pgconveyor), which lives in the same PostgreSQL database.
 
 The backend follows a layered layout (`api` → `services` → `models`/`schemas`). In browser mode, chosen at build time, the frontend's data client (`services/api.ts`) sends every call to a local implementation (`services/localBackend.ts`) instead of the API, so the pages are the same in both modes. More in [docs/architecture.md](docs/architecture.md).
 
@@ -93,6 +101,7 @@ make install        # Python package (editable) + frontend dependencies
 make db-up          # creates .env with a random password and starts PostgreSQL 16
 make migrate
 make api            # http://127.0.0.1:8000 (OpenAPI docs at /docs)
+make worker         # runs the analyses, in another terminal
 make web            # http://127.0.0.1:5173, in another terminal
 ```
 
@@ -104,7 +113,8 @@ powershell -ExecutionPolicy Bypass -File scripts\db-init.ps1
 cd backend; .\.venv\Scripts\python -m alembic upgrade head; cd ..
 npm install --prefix frontend
 .\backend\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload   # terminal 1
-npm run dev --prefix frontend                                                     # terminal 2
+cd backend; .\.venv\Scripts\python -m app.worker                                  # terminal 2
+npm run dev --prefix frontend                                                     # terminal 3
 ```
 
 Optional pieces:
@@ -150,7 +160,7 @@ Detailed documentation is in Spanish.
 - **Data:** the model was trained on 13 images (2 with necrosis); its metrics are not representative and its confidence is not calibrated.
 - **Bias:** performance has not been measured across skin tones, cameras or lighting.
 - **Security:** the server mode has no authentication and must not be exposed to the internet outside demo mode. The public demo has no server at all.
-- **Processing:** analyses run synchronously inside the request; there is no job queue yet.
+- **Processing:** without PostgreSQL (the SQLite demo image) analyses run inside the API process, with no retries.
 
 Full list: [docs/limitations.md](docs/limitations.md).
 

@@ -4,10 +4,23 @@ Notable changes to DermAI. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+
+- Analyses run in the background. `POST /images/{id}/analyses` stores the analysis and enqueues a job in the same transaction, and a separate process, `python -m app.worker`, runs it. Unexpected errors are retried, a worker that dies is replaced, and an analysis always ends as `completed` or `failed`. The queue is [pgconveyor](https://github.com/wilmer-FP/pgconveyor), in the same PostgreSQL database.
+- The result page waits for the analysis and shows it without reloading, and says so when the queue does not advance.
+- `ANALYSIS_CONCURRENCY` sets how many analyses each worker runs at once (2 by default), and `make worker` starts one.
+
 ### Changed
 
+- **Breaking:** `POST /images/{id}/analyses` returns `202 Accepted` with the analysis still `pending` and its URL in `Location`, instead of `201` with the result. Clients must poll that URL.
+- **Breaking:** the server mode needs the worker process and migration `0003`, which also enqueues the analyses that an earlier version left unfinished. With SQLite (the demo image) there is no worker: the API runs each analysis after responding.
 - The web interface was redesigned as a clinical assessment sheet: neutral surfaces and navy ink, so the tissue colors are the only saturated color on screen; an L-shaped photographic scale frames the analysed image; the result leads with the main figure and the tissue composition. Light and dark themes and the mobile layout were reworked, and the two stacked notices became compact strips.
 - IBM Plex Sans, Sans Condensed and Mono are bundled with the application instead of relying on system fonts. No font is loaded from a third-party server, so the browser-only demo still makes no external requests.
+
+### Fixed
+
+- Deleting an image while it is being analyzed also deletes the processed image.
+- The error message of an analysis no longer includes the server path of a missing file.
 
 ## [0.2.0] - 2026-12-06
 

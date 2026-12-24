@@ -72,12 +72,12 @@ La clase roja no distingue granulación de eritema o inflamación. Por eso la in
 
 ## 5. Integración en el backend
 
-- `POST /images/{id}/analyses` ejecuta el pipeline de forma síncrona: `pending → processing → completed` (o `failed`), en unos 50–200 ms por imagen.
+- `POST /images/{id}/analyses` encola el análisis y el worker ejecuta el pipeline: `pending → processing → completed` (o `failed`). El pipeline tarda unos 50–200 ms por imagen.
   - Guarda `necrotic_area_ratio`, `result` y la imagen procesada (`<id>_processed.png` en `storage/images`).
   - `confidence` queda vacía, porque un umbral no produce una probabilidad calibrada.
-- Si se indica `model_version_id`, el análisis queda en `pending` hasta la integración de modelos (Etapa 7). Así no se atribuyen a un modelo valores de la heurística.
+- Si se indica `model_version_id`, se usa ese modelo y nunca la heurística en su lugar (ver [model.md](model.md)).
 - `GET /analyses/{id}/processed-image` devuelve la visualización. Al borrar la imagen se borran también las procesadas.
-- El backend importa el paquete `ai` añadiendo la raíz del repositorio a `sys.path` (`backend/app/services/processing_service.py`).
+- El código está en `backend/app/services/processing_service.py`. Reintentos y fallos: [architecture.md](architecture.md#fallos-durante-un-análisis).
 
 ## 6. Versión para el navegador
 

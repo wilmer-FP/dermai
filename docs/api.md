@@ -14,7 +14,7 @@ Base: `http://127.0.0.1:8000/api/v1` · Documentación interactiva (OpenAPI): `h
 | GET | `/images/{image_id}` | Metadatos de una imagen | 200, 404 |
 | GET | `/images/{image_id}/file` | Descargar el archivo de la imagen | 200, 404 |
 | DELETE | `/images/{image_id}` | Eliminar la imagen, sus análisis y sus archivos | 204, 404 |
-| POST | `/images/{image_id}/analyses` | Solicitar y procesar un análisis | 201, 404 |
+| POST | `/images/{image_id}/analyses` | Solicitar un análisis, que se procesa en segundo plano | 202, 404 |
 | GET | `/images/{image_id}/analyses` | Análisis de una imagen (paginado) | 200, 404 |
 | GET | `/analyses` | Historial de análisis; filtro opcional `status` | 200, 422 |
 | GET | `/analyses/{analysis_id}` | Detalle de un análisis | 200, 404 |
@@ -72,7 +72,16 @@ Respuesta `201`:
 { "model_version_id": "uuid-de-una-version-de-modelo" }
 ```
 
-Sin `model_version_id`, el análisis se procesa en la misma petición con el pipeline heurístico de OpenCV (ver [image-processing.md](image-processing.md)):
+La respuesta es `202`, con el análisis en `pending` y su URL en la cabecera `Location`. Consulta esa URL hasta que `status` sea `completed` o `failed`; la interfaz lo hace con esperas crecientes, de 0,4 a 5 s.
+
+| `status` | Significado |
+|---|---|
+| `pending` | En cola, o a la espera de un reintento |
+| `processing` | Un worker lo está procesando |
+| `completed` | Terminado, con resultado |
+| `failed` | Terminado sin resultado; el motivo está en `error_message` |
+
+Sin `model_version_id` se usa el pipeline heurístico de OpenCV (ver [image-processing.md](image-processing.md)):
 
 - `status` queda en `completed`, o en `failed` con `error_message` si la imagen no pudo procesarse.
 - `necrotic_area_ratio` es la proporción de la lesión con color compatible con tejido necrótico.
@@ -90,7 +99,7 @@ Con `model_version_id`, el análisis usa ese modelo de PyTorch (ver [model.md](m
 
 Los modelos disponibles se consultan en `GET /model-versions?active_only=true`.
 
-Respuesta (resumida):
+Análisis terminado (resumido):
 
 ```json
 {
@@ -116,8 +125,6 @@ Respuesta (resumida):
   "disclaimer": "Prototipo experimental con fines educativos. No es una herramienta de diagnóstico médico."
 }
 ```
-
-Valores de `status`: `pending`, `processing`, `completed`, `failed`.
 
 ## 4. Modo demo (despliegue público)
 
@@ -156,7 +163,7 @@ Todos los errores devuelven JSON con un campo `detail`:
 | Rutas | `backend/app/api/routes/` (`images.py`, `analyses.py`, `model_versions.py`, `health.py`) |
 | Dependencias | `backend/app/api/deps.py` (sesión de BD, configuración, almacenamiento, paginación) |
 | Esquemas | `backend/app/schemas/` (`ImageRead`, `AnalysisCreate`, `AnalysisRead`, `ModelVersionRead`, `Page`) |
-| Servicios | `backend/app/services/` (`image_service.py`, `analysis_service.py`, `processing_service.py`, `storage.py`) |
+| Servicios | `backend/app/services/` (`image_service.py`, `analysis_service.py`, `analysis_queue.py`, `processing_service.py`, `storage.py`) y `backend/app/worker.py` |
 | Procesamiento | `ai/preprocessing/` (pipeline de OpenCV) |
 | Errores | `backend/app/core/exceptions.py` |
 | Pruebas | `tests/backend/test_api_images.py`, `tests/backend/test_api_analyses.py`, `tests/ai/test_preprocessing.py` |

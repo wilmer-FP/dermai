@@ -1,6 +1,6 @@
 # Arquitectura de DermAI
 
-> Arquitectura **implementada** al cierre de la Etapa 8. El módulo de IA se integra como paquete Python dentro del proceso del backend (no como servicio HTTP separado).
+> Arquitectura **implementada** al cierre de la Etapa 8. El módulo de IA es un paquete Python que ejecuta el worker de análisis, un proceso aparte de la API.
 
 ## 1. Visión general
 
@@ -14,18 +14,14 @@ DermAI sigue una arquitectura modular por capas, con separación clara entre la 
 ┌────────────▼──────────────┐        ┌─────────────────────┐
 │ Backend (FastAPI)         │──SQL──▶│ PostgreSQL          │
 │  api · services · models  │        └─────────────────────┘
-└──────┬─────────────┬──────┘
-       │             │ lectura/escritura de archivos
-       │             ▼
-       │      ┌─────────────────────┐
-       │      │ storage/ (imágenes) │
-       │      └─────────────────────┘
-       │ llamada interna (HTTP o módulo Python)
-┌──────▼────────────────────┐
-│ Servicio de IA            │
-│  OpenCV (preprocesamiento)│
-│  PyTorch (inferencia)     │
-└───────────────────────────┘
+└────────────┬──────────────┘        └──────────┬──────────┘
+             │ archivos                         │ cola de trabajos (pgconveyor)
+             ▼                                  ▼
+  ┌─────────────────────┐            ┌───────────────────────────┐
+  │ storage/ (imágenes) │◀───────────│ Worker (app.worker)       │
+  └─────────────────────┘  archivos  │  OpenCV (preprocesamiento)│
+                                     │  PyTorch (inferencia)     │
+                                     └───────────────────────────┘
 ```
 
 ## 2. Componentes y responsabilidades
@@ -65,8 +61,8 @@ DermAI sigue una arquitectura modular por capas, con separación clara entre la 
 - Esquema detallado en [database.md](database.md).
 
 ### 2.4 Servicio de inteligencia artificial (`ai/`)
-- **Preprocesamiento (OpenCV), implementado en `ai/preprocessing`:** normalización de tamaño y color, reducción de ruido, segmentación de la región de interés, clasificación heurística por color y extracción de características visuales (color, textura, bordes, forma). El backend lo importa como módulo Python y lo ejecuta al solicitar un análisis. Detalle en [image-processing.md](image-processing.md).
-- **Modelos (PyTorch), implementado en `ai/models`:** U-Net con encoder ResNet-18 para segmentar tejidos de herida. Las versiones entrenadas se registran en `model_versions` y el backend las usa cuando un análisis indica `model_version_id`. Detalle en [model.md](model.md).
+- **Preprocesamiento (OpenCV), implementado en `ai/preprocessing`:** normalización de tamaño y color, reducción de ruido, segmentación de la región de interés, clasificación heurística por color y extracción de características visuales (color, textura, bordes, forma). El worker lo importa como módulo Python. Detalle en [image-processing.md](image-processing.md).
+- **Modelos (PyTorch), implementado en `ai/models`:** U-Net con encoder ResNet-18 para segmentar tejidos de herida. Las versiones entrenadas se registran en `model_versions` y el worker las usa cuando un análisis indica `model_version_id`. Detalle en [model.md](model.md).
 - **Evaluación (`ai/evaluation`):** métricas por clase (precisión, sensibilidad, especificidad, IoU/Dice) a partir de matrices de confusión.
 - **Experimentos (`ai/experiments`):** configuraciones versionadas en `configs/` y ejecuciones reproducibles en `runs/` (no versionadas).
 - Se mantiene desacoplado del backend mediante una interfaz bien definida (función de inferencia o API interna).
@@ -83,14 +79,31 @@ DermAI sigue una arquitectura modular por capas, con separación clara entre la 
 | Frontend | Backend | HTTP REST | JSON y `multipart/form-data` para imágenes |
 | Backend | PostgreSQL | SQL vía ORM | Metadatos y resultados |
 | Backend | Storage | Sistema de archivos | Imágenes originales y procesadas |
-| Backend | Servicio de IA | Llamada interna (módulo Python o HTTP interno) | Ruta de imagen → resultado del análisis |
+| Backend | Worker | Cola en PostgreSQL ([pgconveyor](https://github.com/wilmer-FP/pgconveyor)) | Identificador del análisis |
+| Worker | `ai/` | Módulo Python | Imagen → resultado del análisis |
+| Worker | PostgreSQL y storage | SQL vía ORM y sistema de archivos | Resultado e imagen procesada |
 
 ### Flujo implementado
 1. El usuario elige una fotografía en el frontend, que valida su formato y tamaño.
 2. El backend comprueba el contenido real con Pillow y elimina sus metadatos (EXIF, GPS). Después guarda el archivo en `storage/` y sus datos en PostgreSQL.
-3. Al solicitar el análisis, el backend ejecuta en la misma petición la heurística de OpenCV (`ai/preprocessing`) o, si se indica una versión de modelo, la inferencia de PyTorch (`ai/models`).
-4. El backend guarda en PostgreSQL la proporción necrótica, la confianza (solo con modelo) y el resultado JSON. La imagen procesada, con el aviso incrustado, se guarda en `storage/`.
-5. El frontend muestra el resultado, la imagen procesada, las características y el aviso de uso experimental.
+3. Al solicitar el análisis, el backend lo guarda en `pending`, encola un trabajo en la misma transacción y responde `202`.
+4. El worker reclama el trabajo y ejecuta la heurística de OpenCV (`ai/preprocessing`) o, si se indica una versión de modelo, la inferencia de PyTorch (`ai/models`).
+5. El worker guarda en PostgreSQL la proporción necrótica, la confianza (solo con modelo) y el resultado JSON. La imagen procesada, con el aviso incrustado, se guarda en `storage/`.
+6. El frontend, que consulta el análisis hasta que termina, muestra el resultado, la imagen procesada, las características y el aviso de uso experimental.
+
+### Fallos durante un análisis
+
+El resultado y el fin del trabajo se confirman en una sola transacción, así que un análisis nunca queda guardado a medias ni por dos workers a la vez.
+
+| Qué ocurre | Qué pasa con el análisis |
+|---|---|
+| La imagen o el modelo no permiten analizarla | `failed` con el motivo. No se reintenta: daría el mismo resultado |
+| Error inesperado | Vuelve a `pending` y se reintenta a los pocos segundos. Tras 3 ejecuciones, `failed` |
+| El worker muere o pierde la conexión | Otro worker lo retoma cuando vence su plazo (30 s) |
+| El worker muere en las 3 ejecuciones (p. ej. sin memoria) | Un cuarto intento, que no ejecuta el análisis, lo marca `failed` |
+| La imagen se elimina antes o durante el análisis | El trabajo termina sin guardar nada |
+
+El código está en `backend/app/services/analysis_queue.py` y `processing_service.py`. La cola necesita PostgreSQL: con SQLite (la imagen de demo), la propia API procesa el análisis después de responder y no reintenta.
 
 ## 4. Principios de diseño
 - **Separación de responsabilidades** entre capas.

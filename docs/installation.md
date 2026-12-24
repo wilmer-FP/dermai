@@ -68,7 +68,7 @@ cd ..
 
 ## 5. Ejecutar
 
-Hacen falta dos terminales:
+Hacen falta tres terminales:
 
 ```powershell
 # Terminal 1: API en http://127.0.0.1:8000 (documentación interactiva en /docs)
@@ -76,9 +76,17 @@ Hacen falta dos terminales:
 ```
 
 ```powershell
-# Terminal 2: interfaz en http://127.0.0.1:5173
+# Terminal 2: worker, que procesa los análisis (Ctrl+C termina los que estén en curso)
+cd backend
+.\.venv\Scripts\python -m app.worker
+```
+
+```powershell
+# Terminal 3: interfaz en http://127.0.0.1:5173
 npm run dev --prefix frontend
 ```
+
+Sin el worker, los análisis se quedan en cola («Pendiente») y se procesan en cuanto se inicia.
 
 Abre <http://127.0.0.1:5173>. El pie de página debe indicar «API conectada».
 
