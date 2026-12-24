@@ -4,6 +4,12 @@ Notable changes to DermAI. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Changed
+
+- PyTorch 2.16 and torchvision 0.29. PyTorch no longer publishes CUDA 12.8 builds, so GPU installations use the CUDA 13.2 index. The published model is unchanged.
+- The interface is built with Vite 8 and tested with Vitest 5.
+- FastAPI, Uvicorn, psycopg, python-multipart, React Router and the development tools were updated.
+
 ## [0.3.0] - 2026-12-24
 
 Analyses run in the background, on a job queue in PostgreSQL. The analysis methods and the model are unchanged.
