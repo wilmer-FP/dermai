@@ -47,11 +47,11 @@ Con 13 imágenes, estas cifras **no son representativas**. El modelo falla con f
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | React 19, TypeScript, Vite 7, React Router 7; OpenCV.js 5 e IndexedDB en modo navegador |
+| Frontend | React 19, TypeScript, Vite 8, React Router 8; OpenCV.js 5 e IndexedDB en modo navegador |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic |
 | Base de datos | PostgreSQL 16 (Docker) |
 | Procesamiento de imágenes | OpenCV 5, NumPy, Pillow |
-| Inteligencia artificial | PyTorch 2.11 + CUDA 12.8, torchvision |
+| Inteligencia artificial | PyTorch 2.16 + CUDA 13.2, torchvision |
 | Calidad | pytest, Vitest + Testing Library, ruff, mypy, cobertura con pytest-cov y v8, CodeQL, Dependabot |
 
 ## Arquitectura

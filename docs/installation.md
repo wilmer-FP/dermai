@@ -11,7 +11,7 @@ Instrucciones para poner en marcha DermAI desde cero en un equipo Windows. Todos
 | Python | 3.12 | Backend, procesamiento de imágenes y modelo |
 | Node.js | 22 o superior (CI: 22; probado también con 24) | Frontend |
 | Docker Desktop | Cualquiera reciente | PostgreSQL 16 de desarrollo |
-| GPU NVIDIA (opcional) | Probado con RTX 5060 (CUDA 12.8) | Entrenar el modelo; la inferencia funciona en CPU |
+| GPU NVIDIA (opcional) | RTX 5060 (modelo entrenado con CUDA 12.8) | Entrenar el modelo; la inferencia funciona en CPU |
 
 Espacio en disco: unos 500 MB sin PyTorch y unos 4 GB con PyTorch y CUDA.
 
@@ -31,8 +31,8 @@ py -3.12 -m venv backend\.venv
 Solo hace falta para **entrenar** o **usar** el modelo experimental; la heurística de OpenCV funciona sin él.
 
 ```powershell
-# Con GPU NVIDIA (CUDA 12.8; necesario para tarjetas RTX 50xx)
-.\backend\.venv\Scripts\python -m pip install -r ai\requirements.txt --index-url https://download.pytorch.org/whl/cu128
+# Con GPU NVIDIA (CUDA 13.2; requiere un controlador de NVIDIA reciente)
+.\backend\.venv\Scripts\python -m pip install -r ai\requirements.txt --index-url https://download.pytorch.org/whl/cu132
 # Sin GPU NVIDIA
 .\backend\.venv\Scripts\python -m pip install -r ai\requirements.txt --index-url https://download.pytorch.org/whl/cpu
 ```

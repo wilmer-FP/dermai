@@ -42,11 +42,11 @@ With 13 images these numbers are **not representative**. The model fails on phot
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite 7, React Router 7; OpenCV.js 5, ONNX Runtime Web and IndexedDB in browser mode |
+| Frontend | React 19, TypeScript, Vite 8, React Router 8; OpenCV.js 5, ONNX Runtime Web and IndexedDB in browser mode |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic |
 | Database | PostgreSQL 16 (Docker); SQLite for the optional hosted API demo |
 | Image processing | OpenCV 5, NumPy, Pillow |
-| Machine learning | PyTorch 2.11, torchvision; ONNX export |
+| Machine learning | PyTorch 2.16, torchvision; ONNX export |
 | Quality | pytest, Vitest + Testing Library, ruff, mypy, TypeScript, CodeQL, Dependabot |
 
 ## Architecture
