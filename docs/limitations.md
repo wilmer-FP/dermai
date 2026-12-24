@@ -34,7 +34,8 @@ DermAI es un **prototipo educativo y experimental**. Este documento reúne sus l
 - **Sin autenticación ni control de acceso.** La versión local no debe exponerse a internet.
   - La demo pública usa el modo demo ([deployment.md](deployment.md)). El identificador anónimo de sesión separa a los visitantes, pero no es una credencial: quien lo copiara vería esas imágenes hasta que se borren (6 h).
   - El límite de peticiones vive en memoria, en un solo proceso.
-- **Procesamiento síncrono.** Los análisis se procesan dentro de la petición, en unos 50–300 ms. No hay cola de trabajos ni límites de uso.
+- **Procesamiento en segundo plano.** Con PostgreSQL, los análisis esperan en una cola y los procesa un worker, con reintentos. Con SQLite los procesa la propia API: si el proceso se detiene, los que estén en curso no terminan. Fuera del modo demo no hay límites de uso.
+- **Un solo equipo.** La API y los workers comparten el directorio de imágenes, así que deben ejecutarse en la misma máquina o con un disco común.
 - **Almacenamiento local.** Las imágenes se guardan en disco local sin cifrar y sin política de retención automática; el usuario las borra a mano.
 - **Entorno de desarrollo.** La base de datos de desarrollo usa un usuario con privilegios de superusuario (comportamiento de la imagen oficial de PostgreSQL); no es apto para entornos compartidos.
 - **Plataforma.** El desarrollo se hizo en Windows 11 (Python 3.12, Node.js 24, Docker Desktop). La CI ejecuta lint, tipos y pruebas en Ubuntu con Python 3.12, Node.js 22 y PostgreSQL 16; macOS no se ha probado.

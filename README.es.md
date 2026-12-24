@@ -60,7 +60,13 @@ Con 13 imágenes, estas cifras **no son representativas**. El modelo falla con f
 ┌──────────────────┐  HTTP/JSON (proxy /api)  ┌──────────────────────┐   SQL   ┌──────────────┐
 │ Frontend         │ ───────────────────────▶ │ Backend FastAPI      │ ──────▶ │ PostgreSQL   │
 │ React + TS (Vite)│ ◀─────────────────────── │ api · services       │ ◀────── │ (Docker)     │
-└──────────────────┘                          └──────────┬───────────┘         └──────────────┘
+└──────────────────┘   202 y sondeo           └──────────────────────┘         └──────┬───────┘
+                                                                   cola de trabajos   │
+                                                         ┌────────────────────────────┘
+                                              ┌──────────▼───────────┐
+                                              │ Worker de análisis   │
+                                              │ python -m app.worker │
+                                              └──────────┬───────────┘
                                                          │ módulo Python
                                      ┌───────────────────┼────────────────────┐
                                      ▼                   ▼                    ▼
@@ -69,6 +75,8 @@ Con 13 imágenes, estas cifras **no son representativas**. El modelo falla con f
                            │ OpenCV           │ │ PyTorch (U-Net)  │ │ imágenes       │
                            └──────────────────┘ └──────────────────┘ └────────────────┘
 ```
+
+Al solicitar un análisis se guarda como `pending` y se encola un trabajo en la misma transacción. Un proceso aparte lo ejecuta y guarda el resultado junto con el fin del trabajo: si algo se cae, el análisis no se pierde ni queda a medias, se reintenta. La cola es [pgconveyor](https://github.com/wilmer-FP/pgconveyor) y vive en la misma base PostgreSQL.
 
 Detalle en [docs/architecture.md](docs/architecture.md).
 
@@ -114,7 +122,12 @@ npm install --prefix frontend
 ```
 
 ```powershell
-# Terminal 2: interfaz en http://127.0.0.1:5173
+# Terminal 2: worker, que procesa los análisis
+cd backend; .\.venv\Scripts\python -m app.worker
+```
+
+```powershell
+# Terminal 3: interfaz en http://127.0.0.1:5173
 npm run dev --prefix frontend
 ```
 

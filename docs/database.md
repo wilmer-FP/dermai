@@ -98,6 +98,9 @@ Cada ejecución del pipeline de análisis sobre una imagen.
 
 > Los valores de `analyses` son **salidas experimentales**, nunca un diagnóstico médico.
 
+### Esquema `conveyor`
+La cola de análisis. Lo crea la migración `0003` con las migraciones de [pgconveyor](https://github.com/wilmer-FP/pgconveyor), y DermAI solo lo usa a través de su cliente. No existe en SQLite. Una versión nueva de pgconveyor que cambie el esquema necesita una migración de DermAI que vuelva a llamar a `pgconveyor.migrate`.
+
 ## 3. Decisiones de diseño
 
 - **UUID como clave primaria:** los identificadores no revelan cuántos registros hay y se pueden generar en la aplicación.
@@ -116,6 +119,7 @@ Cada ejecución del pipeline de análisis sobre una imagen.
 | `backend/app/models/` | Modelos ORM (`Image`, `ModelVersion`, `Analysis`) |
 | `backend/app/core/database.py` | Engine, sesiones y dependencia `get_db` |
 | `backend/alembic/versions/0001_initial_schema.py` | Migración inicial |
+| `backend/alembic/versions/0003_analysis_queue.py` | Cola de análisis; encola los que quedaron sin terminar |
 | `tests/backend/test_models.py` | Pruebas de modelos y restricciones |
 | `tests/backend/test_migrations.py` | Pruebas de migración (ida/vuelta, coherencia con modelos, SQL PostgreSQL) |
 | `tests/backend/test_postgres_integration.py` | Pruebas contra PostgreSQL real (se omiten si no está disponible) |
