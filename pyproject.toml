@@ -24,6 +24,8 @@ dependencies = [
     "Pillow==13.0.0",
     "numpy==2.5.5",
     "opencv-python-headless==5.1.0.95",
+    # Job queue of the background worker. Pinned to a commit until its first release.
+    "pgconveyor @ https://github.com/wilmer-FP/pgconveyor/archive/6169d90f363d2cd6bf40d5b5faf3ee8caa7c1700.tar.gz#subdirectory=python",
 ]
 
 [project.optional-dependencies]
@@ -45,6 +47,9 @@ export = [
 [project.urls]
 Demo = "https://wilmer-fp.github.io/dermai/"
 Source = "https://github.com/wilmer-FP/dermai"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.version]
 # Single source of truth: the version the API reports in /health.

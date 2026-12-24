@@ -20,6 +20,7 @@ from app.core.exceptions import (
 )
 from app.models import Image
 from app.services.metadata import strip_metadata
+from app.services.processing_service import processed_filename
 from app.services.storage import LocalStorage
 
 logger = logging.getLogger("dermai")
@@ -143,9 +144,8 @@ def get_image(db: Session, image_id: uuid.UUID, session_id: str | None = None) -
 
 def delete_image(db: Session, storage: LocalStorage, image_id: uuid.UUID, session_id: str | None = None) -> None:
     image = get_image(db, image_id, session_id)
-    filenames = [image.stored_filename] + [
-        a.processed_image_filename for a in image.analyses if a.processed_image_filename
-    ]
+    # Also for unfinished analyses: a worker may be saving the processed image right now.
+    filenames = [image.stored_filename] + [processed_filename(analysis) for analysis in image.analyses]
 
     db.delete(image)
     db.commit()

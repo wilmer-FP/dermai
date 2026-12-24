@@ -9,7 +9,7 @@ from app.core.constants import DISCLAIMER
 from app.models import Analysis, AnalysisStatus, ModelVersion
 from app.services import processing_service
 
-from conftest import make_image_bytes
+from conftest import analyze, make_image_bytes
 
 
 def make_wound_png() -> bytes:
@@ -40,11 +40,22 @@ def model_version_id(db_sessionmaker) -> str:
         return str(model.id)
 
 
-def test_create_analysis_runs_pipeline_and_has_disclaimer(api_client, image_id):
+def test_create_analysis_is_accepted_before_it_is_processed(api_client, image_id):
     response = api_client.post(f"/api/v1/images/{image_id}/analyses")
 
-    assert response.status_code == 201
+    assert response.status_code == 202
     body = response.json()
+    assert response.headers["location"] == f"/api/v1/analyses/{body['id']}"
+    assert body["image_id"] == image_id
+    assert body["status"] == "pending"
+    assert body["result"] is None
+    assert body["completed_at"] is None
+    assert body["disclaimer"] == DISCLAIMER
+
+
+def test_analysis_runs_pipeline_and_has_disclaimer(api_client, image_id):
+    body = analyze(api_client, image_id)
+
     assert body["image_id"] == image_id
     assert body["status"] == "completed"
     assert body["model_version_id"] is None
@@ -62,7 +73,7 @@ def test_analysis_of_synthetic_wound_measures_necrotic_area(api_client):
         "/api/v1/images", files={"file": ("herida.png", make_wound_png(), "image/png")}
     ).json()["id"]
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses").json()
+    body = analyze(api_client, image_id)
 
     assert body["status"] == "completed"
     assert body["necrotic_area_ratio"] == pytest.approx(0.25, abs=0.03)
@@ -71,7 +82,7 @@ def test_analysis_of_synthetic_wound_measures_necrotic_area(api_client):
 
 
 def test_processed_image_endpoint_returns_png(api_client, image_id):
-    analysis_id = api_client.post(f"/api/v1/images/{image_id}/analyses").json()["id"]
+    analysis_id = analyze(api_client, image_id)["id"]
 
     response = api_client.get(f"/api/v1/analyses/{analysis_id}/processed-image")
 
@@ -87,12 +98,8 @@ def test_processed_image_of_unknown_analysis_returns_404(api_client):
 
 
 def test_model_version_without_weights_fails_with_reason(api_client, image_id, model_version_id):
-    response = api_client.post(
-        f"/api/v1/images/{image_id}/analyses", json={"model_version_id": model_version_id}
-    )
+    body = analyze(api_client, image_id, json={"model_version_id": model_version_id})
 
-    assert response.status_code == 201
-    body = response.json()
     assert body["model_version_id"] == model_version_id
     assert body["status"] == "failed"
     assert body["error_message"] == "No se pudo procesar la imagen. La versión de modelo no tiene archivo de pesos."
@@ -106,7 +113,7 @@ def test_unreadable_stored_file_marks_analysis_failed(api_client, image_id, stor
     for path in (storage_dir / "images").iterdir():
         path.write_bytes(b"archivo corrupto")
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses").json()
+    body = analyze(api_client, image_id)
 
     assert body["status"] == "failed"
     assert body["error_message"].startswith("No se pudo procesar la imagen.")
@@ -121,7 +128,17 @@ def test_unexpected_pipeline_error_is_reported_generically(api_client, image_id,
 
     monkeypatch.setattr(processing_service, "analyze_image_bytes", explode)
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses").json()
+    body = analyze(api_client, image_id)
+
+    assert body["status"] == "failed"
+    assert body["error_message"] == "No se pudo procesar la imagen."
+
+
+def test_missing_stored_file_does_not_reveal_its_path(api_client, image_id, storage_dir):
+    for path in (storage_dir / "images").iterdir():
+        path.unlink()
+
+    body = analyze(api_client, image_id)
 
     assert body["status"] == "failed"
     assert body["error_message"] == "No se pudo procesar la imagen."
@@ -183,7 +200,7 @@ def test_history_rejects_unknown_status(api_client):
 
 
 def test_get_analysis(api_client, image_id):
-    analysis_id = api_client.post(f"/api/v1/images/{image_id}/analyses").json()["id"]
+    analysis_id = analyze(api_client, image_id)["id"]
 
     response = api_client.get(f"/api/v1/analyses/{analysis_id}")
 

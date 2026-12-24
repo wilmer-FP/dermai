@@ -1,7 +1,8 @@
 import uuid
 
-from fastapi import APIRouter, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import sessionmaker
 
 from app.api.deps import DbSession, Limit, Offset, RateLimited, SessionId, SettingsDep, StorageDep
 from app.core.exceptions import NotFoundError
@@ -9,6 +10,7 @@ from app.schemas.analysis import AnalysisCreate, AnalysisRead
 from app.schemas.common import ErrorResponse, OpenApiResponses, Page
 from app.schemas.image import ImageRead
 from app.services import analysis_service, image_service
+from app.services.analysis_queue import process_without_queue, uses_queue
 
 router = APIRouter(prefix="/images", tags=["images"])
 
@@ -82,7 +84,7 @@ def delete_image(image_id: uuid.UUID, db: DbSession, storage: StorageDep, sessio
 @router.post(
     "/{image_id}/analyses",
     response_model=AnalysisRead,
-    status_code=status.HTTP_201_CREATED,
+    status_code=status.HTTP_202_ACCEPTED,
     summary="Solicitar un análisis de la imagen",
     dependencies=[RateLimited],
     responses={404: {"model": ErrorResponse, "description": "Imagen o modelo no encontrado"}, **DEMO_ERRORS},
@@ -93,17 +95,23 @@ def create_analysis(
     storage: StorageDep,
     settings: SettingsDep,
     session_id: SessionId,
+    request: Request,
+    response: Response,
+    background: BackgroundTasks,
     payload: AnalysisCreate | None = None,
 ) -> AnalysisRead:
-    """Registra un análisis y lo procesa en la misma petición.
+    """Registra un análisis, que se procesa en segundo plano.
 
     Sin `model_version_id` se usa la heurística de OpenCV; con él, el modelo de esa versión
-    (ver GET /model-versions). Devuelve el análisis en `completed`, o en `failed` con el motivo.
+    (ver GET /model-versions). Devuelve el análisis en `pending`: consulta la URL de `Location`
+    hasta que su estado sea `completed`, o `failed` con el motivo.
     """
     model_version_id = payload.model_version_id if payload else None
-    analysis = analysis_service.create_analysis(
-        db, storage, image_id, model_version_id, device=settings.ai_device, session_id=session_id
-    )
+    analysis = analysis_service.create_analysis(db, image_id, model_version_id, session_id)
+    if not uses_queue(db):
+        sessions = sessionmaker(bind=db.get_bind(), autoflush=False, expire_on_commit=False)
+        background.add_task(process_without_queue, sessions, storage, analysis.id, settings.ai_device)
+    response.headers["Location"] = request.app.url_path_for("get_analysis", analysis_id=str(analysis.id))
     return AnalysisRead.model_validate(analysis)
 
 

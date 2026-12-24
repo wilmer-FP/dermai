@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,6 +60,15 @@ def api_client(storage_dir: Path, db_sessionmaker) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def analyze(client: TestClient, image_id: str, **options: Any) -> dict[str, Any]:
+    """Solicita un análisis y devuelve su resultado (con SQLite se procesa al terminar la petición)."""
+    response = client.post(f"/api/v1/images/{image_id}/analyses", **options)
+    assert response.status_code == 202, response.text
+    result = client.get(response.headers["location"], headers=options.get("headers"))
+    assert result.status_code == 200, result.text
+    return result.json()
 
 
 def make_image_bytes(fmt: str = "PNG", size: tuple[int, int] = (32, 24)) -> bytes:

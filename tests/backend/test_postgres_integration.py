@@ -52,7 +52,7 @@ def pg_session(pg_engine) -> Iterator[Session]:
 def test_schema_is_at_head_and_matches_models(pg_engine):
     with pg_engine.connect() as connection:
         context = MigrationContext.configure(connection)
-        assert context.get_current_revision() == "0002"
+        assert context.get_current_revision() == "0003"
         assert compare_metadata(context, Base.metadata) == []
 
     tables = set(inspect(pg_engine).get_table_names())
