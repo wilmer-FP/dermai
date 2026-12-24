@@ -7,21 +7,18 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
 from app.models import Analysis, AnalysisStatus, Image, ModelVersion
+from app.services.analysis_queue import enqueue_analysis, uses_queue
 from app.services.image_service import get_image
-from app.services.processing_service import run_analysis
-from app.services.storage import LocalStorage
 
 
 def create_analysis(
     db: Session,
-    storage: LocalStorage,
     image_id: uuid.UUID,
     model_version_id: uuid.UUID | None = None,
-    device: str = "cpu",
     session_id: str | None = None,
 ) -> Analysis:
     """
-    Registra un análisis y lo procesa.
+    Registra un análisis en `pending` y, en PostgreSQL, lo encola en la misma transacción.
 
     Sin `model_version_id` se usa la heurística de OpenCV; con él, el modelo de esa versión.
     """
@@ -35,10 +32,12 @@ def create_analysis(
         status=AnalysisStatus.PENDING,
     )
     db.add(analysis)
+    db.flush()
+    if uses_queue(db):
+        enqueue_analysis(db, analysis)
     db.commit()
     db.refresh(analysis)
-
-    return run_analysis(db, storage, analysis, device)
+    return analysis
 
 
 def list_analyses(

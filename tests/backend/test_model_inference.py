@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.cli import CommandError, main, register_model, set_active, update_metrics
 from app.models import ModelVersion
 
-from conftest import make_image_bytes
+from conftest import analyze, make_image_bytes
 
 torch = pytest.importorskip("torch")
 
@@ -64,7 +64,7 @@ def add_model_version(db_sessionmaker, weights_path, **fields) -> str:
 def test_analysis_with_model_reports_confidence_and_processed_image(api_client, image_id, db_sessionmaker, tmp_path):
     model_id = add_model_version(db_sessionmaker, write_checkpoint(tmp_path / "model.pt"))
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses", json={"model_version_id": model_id}).json()
+    body = analyze(api_client, image_id, json={"model_version_id": model_id})
 
     assert body["status"] == "completed", body["error_message"]
     assert body["model_version_id"] == model_id
@@ -84,7 +84,7 @@ def test_analysis_with_model_reports_confidence_and_processed_image(api_client, 
 def test_analysis_with_missing_weights_file_fails(api_client, image_id, db_sessionmaker, tmp_path):
     model_id = add_model_version(db_sessionmaker, tmp_path / "no-existe.pt")
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses", json={"model_version_id": model_id}).json()
+    body = analyze(api_client, image_id, json={"model_version_id": model_id})
 
     assert body["status"] == "failed"
     assert body["error_message"] == "No se pudo procesar la imagen. No se encuentra el archivo de pesos del modelo."
@@ -95,14 +95,14 @@ def test_analysis_with_corrupt_weights_fails(api_client, image_id, db_sessionmak
     weights.write_bytes(b"no es un checkpoint")
     model_id = add_model_version(db_sessionmaker, weights)
 
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses", json={"model_version_id": model_id}).json()
+    body = analyze(api_client, image_id, json={"model_version_id": model_id})
 
     assert body["status"] == "failed"
     assert body["error_message"] == "No se pudo procesar la imagen. No se pudo cargar el modelo."
 
 
 def test_heuristic_analysis_still_has_no_confidence(api_client, image_id):
-    body = api_client.post(f"/api/v1/images/{image_id}/analyses").json()
+    body = analyze(api_client, image_id)
     assert body["status"] == "completed"
     assert body["confidence"] is None
     assert body["result"]["legend"][0]["label"] == "Región analizada"

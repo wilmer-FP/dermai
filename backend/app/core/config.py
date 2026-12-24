@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     # Inteligencia artificial: dispositivo de inferencia de los modelos (cpu, cuda o auto)
     ai_device: Literal["cpu", "cuda", "auto"] = "cpu"
 
+    # Análisis que procesa a la vez cada worker (python -m app.worker)
+    analysis_concurrency: int = Field(default=2, gt=0)
+
     # Modo demo (despliegue público): cada visitante solo ve sus imágenes, que se borran
     # solas pasado `demo_retention_hours`, y se limita el número de subidas y análisis.
     demo_mode: bool = False

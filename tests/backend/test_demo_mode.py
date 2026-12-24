@@ -123,7 +123,7 @@ def test_model_versions_and_health_do_not_need_a_session(demo_client):
 def test_uploads_and_analyses_are_rate_limited(demo_client):
     image_id = upload(demo_client, SESSION_A)  # 1
     for _ in range(4):  # 2..5
-        assert demo_client.post(f"/api/v1/images/{image_id}/analyses", headers=as_session(SESSION_A)).status_code == 201
+        assert demo_client.post(f"/api/v1/images/{image_id}/analyses", headers=as_session(SESSION_A)).status_code == 202
 
     blocked = demo_client.post(
         "/api/v1/images", files={"file": ("x.png", make_image_bytes(), "image/png")}, headers=as_session(SESSION_B)

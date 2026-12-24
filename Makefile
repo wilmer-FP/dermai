@@ -6,7 +6,7 @@ PY := $(VENV)/bin/python
 TORCH_INDEX ?= https://download.pytorch.org/whl/cpu
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-ml fetch-model db-up db-down migrate api web lint typecheck test test-frontend check
+.PHONY: help install install-ml fetch-model db-up db-down migrate api worker web lint typecheck test test-frontend check
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ migrate: ## Apply the database migrations
 
 api: ## Run the API at http://127.0.0.1:8000 (docs at /docs)
 	$(PY) -m uvicorn app.main:app --app-dir backend --reload
+
+worker: ## Run the worker that processes the analyses
+	cd backend && $(abspath $(PY)) -m app.worker
 
 web: ## Run the frontend at http://127.0.0.1:5173
 	npm run dev --prefix frontend
