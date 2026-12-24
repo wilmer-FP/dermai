@@ -8,6 +8,7 @@ import { ModelInfo } from "../components/ModelInfo";
 import { StatusBadge } from "../components/StatusBadge";
 import { TissueComposition } from "../components/TissueComposition";
 import { useAsync } from "../hooks/useAsync";
+import { isFinished, useLiveAnalysis } from "../hooks/useLiveAnalysis";
 import { isModelResult, readAnalysisResult } from "../services/analysisResult";
 import { ApiError, deleteImage, getAnalysis, getImage, listModelVersions, requestAnalysis } from "../services/api";
 import { formatBytes, formatDate, formatDimensions, formatRatio, shortId } from "../services/format";
@@ -29,7 +30,8 @@ export function AnalysisPage() {
   const { analysisId = "" } = useParams();
   const navigate = useNavigate();
   const { data, error, loading, reload } = useAsync(() => loadAnalysisWithImage(analysisId), [analysisId]);
-  const modelVersionId = data?.analysis.model_version_id;
+  const { analysis, slow } = useLiveAnalysis(data?.analysis, reload);
+  const modelVersionId = analysis?.model_version_id;
   const modelState = useAsync(() => findModelVersion(modelVersionId), [modelVersionId]);
   const [action, setAction] = useState<"idle" | "deleting" | "reanalyzing">("idle");
   const [actionError, setActionError] = useState<{ title: string; error: unknown } | null>(null);
@@ -52,8 +54,9 @@ export function AnalysisPage() {
     return <ErrorMessage error={error} title="No se pudo cargar el análisis" onRetry={reload} />;
   }
 
-  if (!data) return null;
-  const { analysis, image } = data;
+  if (!data || !analysis) return null;
+  const { image } = data;
+  const waiting = !isFinished(analysis);
   const result = readAnalysisResult(analysis.result);
   const fromModel = result ? isModelResult(result) : analysis.model_version_id !== null;
   const busy = action !== "idle";
@@ -74,12 +77,12 @@ export function AnalysisPage() {
     }
   }
 
-  async function handleReanalyze() {
+  async function handleReanalyze(modelVersion: string | null) {
     setAction("reanalyzing");
     setActionError(null);
     try {
       // Se repite con el mismo método: la misma versión de modelo o la heurística.
-      const next = await requestAnalysis(image.id, analysis.model_version_id);
+      const next = await requestAnalysis(image.id, modelVersion);
       setAction("idle");
       navigate(`/analyses/${next.id}`);
     } catch (err) {
@@ -103,7 +106,7 @@ export function AnalysisPage() {
 
       <div className="analysis-layout">
         <AnalysisImage
-          key={analysis.id}
+          key={`${analysis.id}-${analysis.has_processed_image}`}
           imageId={image.id}
           analysisId={analysis.id}
           filename={image.original_filename}
@@ -115,22 +118,26 @@ export function AnalysisPage() {
           <section className="analysis-result" aria-labelledby="result-title">
             <h2 id="result-title">Resultado experimental</h2>
 
-            {analysis.status === "pending" && (
-              <div className="alert alert--info">
-                <p className="alert__title">Análisis sin procesar</p>
-                <p>
-                  Este análisis se registró antes de que existiera el procesamiento de imágenes. Usa «Analizar de
-                  nuevo» para procesarla.
-                </p>
-              </div>
-            )}
-
-            {analysis.status === "processing" && (
-              <div className="alert alert--info">
-                <p className="alert__title">Análisis en proceso</p>
-                <p>Pulsa «Actualizar» en unos segundos para ver el resultado.</p>
-              </div>
-            )}
+            <div role="status">
+              {waiting && (
+                <div className="alert alert--info analysis-waiting">
+                  <span className="spinner" aria-hidden="true" />
+                  <div>
+                    <p className="alert__title">
+                      {analysis.status === "processing" ? "Analizando la imagen" : "Análisis en cola"}
+                    </p>
+                    <p>El resultado aparecerá aquí en cuanto esté listo.</p>
+                    {slow && analysis.status === "pending" && (
+                      <p>
+                        Está tardando más de lo normal. Si administras el servidor, comprueba que el worker de análisis
+                        está en marcha.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+              {analysis.status === "completed" && <p className="visually-hidden">Análisis completado</p>}
+            </div>
 
             {analysis.status === "failed" && (
               <div className="alert alert--error">
@@ -150,14 +157,16 @@ export function AnalysisPage() {
               </div>
             )}
 
-            <div className="assessment">
-              <p className="assessment__value">{formatRatio(analysis.necrotic_area_ratio)}</p>
-              <p className="assessment__label">
-                {fromModel
-                  ? "Proporción de la herida que el modelo clasifica como necrosis"
-                  : "Proporción de la lesión con color compatible con tejido necrótico"}
-              </p>
-            </div>
+            {!waiting && (
+              <div className="assessment">
+                <p className="assessment__value">{formatRatio(analysis.necrotic_area_ratio)}</p>
+                <p className="assessment__label">
+                  {fromModel
+                    ? "Proporción de la herida que el modelo clasifica como necrosis"
+                    : "Proporción de la lesión con color compatible con tejido necrótico"}
+                </p>
+              </div>
+            )}
 
             {result && (
               <>
@@ -172,37 +181,41 @@ export function AnalysisPage() {
               </>
             )}
 
-            <h3 className="section-title">Detalles del análisis</h3>
-            <dl className="data-list">
-              <div>
-                <dt>Confianza del modelo</dt>
-                <dd>
-                  {analysis.confidence !== null
-                    ? `${formatRatio(analysis.confidence)} (no calibrada)`
-                    : result
-                      ? "No aplica (método heurístico)"
-                      : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt>Método</dt>
-                <dd>
-                  {result ? (
-                    <code>
-                      {result.method.name} v{result.method.version}
-                    </code>
-                  ) : analysis.model_version_id ? (
-                    <code>modelo {shortId(analysis.model_version_id)}</code>
-                  ) : (
-                    "—"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Fecha de finalización</dt>
-                <dd>{formatDate(analysis.completed_at)}</dd>
-              </div>
-            </dl>
+            {!waiting && (
+              <>
+                <h3 className="section-title">Detalles del análisis</h3>
+                <dl className="data-list">
+                  <div>
+                    <dt>Confianza del modelo</dt>
+                    <dd>
+                      {analysis.confidence !== null
+                        ? `${formatRatio(analysis.confidence)} (no calibrada)`
+                        : result
+                          ? "No aplica (método heurístico)"
+                          : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Método</dt>
+                    <dd>
+                      {result ? (
+                        <code>
+                          {result.method.name} v{result.method.version}
+                        </code>
+                      ) : analysis.model_version_id ? (
+                        <code>modelo {shortId(analysis.model_version_id)}</code>
+                      ) : (
+                        "—"
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Fecha de finalización</dt>
+                    <dd>{formatDate(analysis.completed_at)}</dd>
+                  </div>
+                </dl>
+              </>
+            )}
 
             {result?.confidence_definition && (
               <p className="muted small method-note">
@@ -265,10 +278,12 @@ export function AnalysisPage() {
             <Link to="/history" className="button button--secondary">
               Volver al historial
             </Link>
-            <button type="button" className="button button--secondary" onClick={reload} disabled={loading || busy}>
-              {loading ? "Actualizando…" : "Actualizar"}
-            </button>
-            <button type="button" className="button button--secondary" onClick={handleReanalyze} disabled={busy}>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => handleReanalyze(analysis.model_version_id)}
+              disabled={busy || waiting}
+            >
               {action === "reanalyzing" ? "Analizando…" : "Analizar de nuevo"}
             </button>
             <button type="button" className="button button--danger" onClick={handleDelete} disabled={busy}>

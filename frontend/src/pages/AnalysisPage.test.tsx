@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import * as api from "../services/api";
+import { shortId } from "../services/format";
 import { makeAnalysis, makeHeuristicResult, makeImage, makeModelVersion, makePage, renderAt } from "../test/utils";
 
 vi.mock("../services/api", async (importOriginal) => ({
@@ -32,18 +33,65 @@ beforeEach(() => {
 });
 
 describe("AnalysisPage", () => {
-  it("muestra un análisis sin procesar con la imagen original y el aviso de la API", async () => {
+  it("muestra un análisis en cola con la imagen original y el aviso de la API", async () => {
     vi.mocked(api.getAnalysis).mockResolvedValue(analysis);
     renderAt(`/analyses/${analysis.id}`);
 
     expect(await screen.findByRole("heading", { name: "Resultado del análisis" })).toBeInTheDocument();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
-    expect(screen.getByText("Análisis sin procesar")).toBeInTheDocument();
+    expect(screen.getByText("Análisis en cola")).toBeInTheDocument();
+    expect(screen.queryByText(/Proporción de la lesión/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Analizar de nuevo" })).toBeDisabled();
     expect(screen.getByRole("img", { name: /lesion\.jpg/ })).toHaveAttribute("src", api.imageFileUrl(image.id));
     expect(screen.queryByRole("group", { name: "Vista de la imagen" })).not.toBeInTheDocument();
     expect(screen.getByText("640 × 480 px")).toBeInTheDocument();
     // Aviso global del layout + aviso devuelto por la API junto al resultado.
     expect(screen.getAllByRole("note", { name: /aviso de uso no diagnóstico/i })).toHaveLength(2);
+  });
+
+  it("muestra el resultado en cuanto termina, sin recargar la página", async () => {
+    vi.mocked(api.getAnalysis)
+      .mockResolvedValueOnce(analysis)
+      .mockResolvedValueOnce({ ...analysis, status: "processing" })
+      .mockRejectedValueOnce(new api.ApiError(0, "No se pudo conectar con el servidor.")) // no interrumpe la espera
+      .mockResolvedValue(completed);
+    renderAt(`/analyses/${analysis.id}`);
+
+    expect(await screen.findByText("Análisis en cola")).toBeInTheDocument();
+    expect(await screen.findByText("Analizando la imagen", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Análisis completado", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/Proporción de la lesión/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Procesada" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    const calls = vi.mocked(api.getAnalysis).mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(api.getAnalysis).toHaveBeenCalledTimes(calls);
+  });
+
+  it("deja de esperar si el análisis se elimina", async () => {
+    vi.mocked(api.getAnalysis)
+      .mockResolvedValueOnce(analysis)
+      .mockRejectedValue(new api.ApiError(404, "Análisis no encontrado."));
+    renderAt(`/analyses/${analysis.id}`);
+
+    expect(await screen.findByText("Análisis en cola")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Análisis no encontrado" }, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it("avisa si la cola no avanza", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(api.getAnalysis).mockResolvedValue(analysis);
+      renderAt(`/analyses/${analysis.id}`);
+      expect(await screen.findByText("Análisis en cola")).toBeInTheDocument();
+      expect(screen.queryByText(/Está tardando más de lo normal/)).not.toBeInTheDocument();
+
+      await act(() => vi.advanceTimersByTimeAsync(21_000));
+      expect(screen.getByText(/Está tardando más de lo normal/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("muestra el resultado del pipeline heurístico", async () => {
@@ -148,14 +196,14 @@ describe("AnalysisPage", () => {
 
   it("solicita un nuevo análisis de la misma imagen y lo abre", async () => {
     const next = { ...completed, id: "33333333-3333-4333-8333-333333333333" };
-    vi.mocked(api.getAnalysis).mockImplementation(async (id) => (id === next.id ? next : analysis));
+    vi.mocked(api.getAnalysis).mockImplementation(async (id) => (id === next.id ? next : completed));
     vi.mocked(api.requestAnalysis).mockResolvedValue(next);
 
     const { user, router } = renderAt(`/analyses/${analysis.id}`);
     await user.click(await screen.findByRole("button", { name: "Analizar de nuevo" }));
 
     expect(api.requestAnalysis).toHaveBeenCalledWith(image.id, null);
-    expect(await screen.findByText("Completado")).toBeInTheDocument();
+    expect(await screen.findByText(shortId(next.id))).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/analyses/${next.id}`);
   });
 
@@ -189,7 +237,7 @@ describe("AnalysisPage", () => {
   });
 
   it("muestra el error si no se puede solicitar un nuevo análisis", async () => {
-    vi.mocked(api.getAnalysis).mockResolvedValue(analysis);
+    vi.mocked(api.getAnalysis).mockResolvedValue(completed);
     vi.mocked(api.requestAnalysis).mockRejectedValue(new api.ApiError(0, "No se pudo conectar con el servidor."));
 
     const { user } = renderAt(`/analyses/${analysis.id}`);
