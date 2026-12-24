@@ -68,7 +68,7 @@ type Phase = "idle" | "uploading" | "requesting";
 const PHASE_LABELS: Record<Phase, string> = {
   idle: "Subir y solicitar análisis",
   uploading: "Subiendo imagen…",
-  requesting: "Analizando imagen…",
+  requesting: isBrowserMode() ? "Analizando imagen…" : "Solicitando análisis…",
 };
 
 export function UploadPage() {
