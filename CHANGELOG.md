@@ -4,6 +4,10 @@ Notable changes to DermAI. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+Analyses run in the background, on a job queue in PostgreSQL. The analysis methods and the model are unchanged.
+
 ### Added
 
 - Analyses run in the background. `POST /images/{id}/analyses` stores the analysis and enqueues a job in the same transaction, and a separate process, `python -m app.worker`, runs it. Unexpected errors are retried, a worker that dies is replaced, and an analysis always ends as `completed` or `failed`. The queue is [pgconveyor](https://github.com/wilmer-FP/pgconveyor), in the same PostgreSQL database.
@@ -59,5 +63,6 @@ Engineering hardening release. The analysis methods and the model are unchanged.
 
 First public version: FastAPI backend with PostgreSQL, React frontend, OpenCV heuristic, experimental U-Net model (PyTorch and ONNX), browser-only demo on GitHub Pages, documentation and tests.
 
+[0.3.0]: https://github.com/wilmer-FP/dermai/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wilmer-FP/dermai/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wilmer-FP/dermai/releases/tag/v0.1.0
