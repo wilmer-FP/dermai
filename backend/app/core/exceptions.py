@@ -23,7 +23,7 @@ class NotFoundError(DermAIError):
 
 
 class InvalidImageError(DermAIError):
-    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 class UnsupportedMediaTypeError(DermAIError):
@@ -31,7 +31,7 @@ class UnsupportedMediaTypeError(DermAIError):
 
 
 class PayloadTooLargeError(DermAIError):
-    status_code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    status_code = status.HTTP_413_CONTENT_TOO_LARGE
 
 
 class BadRequestError(DermAIError):
