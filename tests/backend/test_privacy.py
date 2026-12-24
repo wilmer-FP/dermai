@@ -9,7 +9,7 @@ import pytest
 from PIL import Image as PILImage
 from PIL import PngImagePlugin
 
-from app.services import metadata
+from app.services import metadata, watermark
 from app.services.metadata import EXIF_ORIENTATION, strip_metadata
 from app.services.watermark import stamp_disclaimer
 
@@ -133,6 +133,14 @@ def test_stamp_keeps_size_and_marks_the_bottom_band(shape):
     band = stamped[-8:]
     assert band.min() < 100  # franja oscurecida
     assert band.max() > 200  # con texto blanco
+
+
+def test_the_stamp_font_has_every_character():
+    font = watermark.load_font(20)
+    missing = bytes(font.getmask("\uffff"))
+    characters = set("".join(watermark.STAMP_TEXTS)) - {" "}
+
+    assert [c for c in sorted(characters) if bytes(font.getmask(c)) == missing] == []
 
 
 def test_processed_image_from_api_contains_the_stamp(api_client):
