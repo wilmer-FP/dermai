@@ -21,6 +21,11 @@ Notable changes to DermAI. The format follows [Keep a Changelog](https://keepach
 
 - Deleting an image while it is being analyzed also deletes the processed image.
 - The error message of an analysis no longer includes the server path of a missing file.
+- The notice stamped on processed images shows its accented letters; they were drawn as boxes. Images processed before keep the old text until they are analyzed again.
+
+### Security
+
+- Vite 7.3.8 and jsdom 31, which clear the four open advisories of the development tools (`npm audit` reports none). No production dependency was affected.
 
 ## [0.2.0] - 2026-12-06
 

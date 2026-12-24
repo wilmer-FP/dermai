@@ -1,7 +1,5 @@
 import "@testing-library/jest-dom/vitest";
 
-// jsdom no implementa las URL de objeto que usa la vista previa.
-if (!URL.createObjectURL) {
-  URL.createObjectURL = () => "blob:preview";
-  URL.revokeObjectURL = () => undefined;
-}
+// La vista previa usa URL de objeto. Las de jsdom solo aceptan sus propios Blob, no los de Vitest.
+URL.createObjectURL = () => "blob:preview";
+URL.revokeObjectURL = () => undefined;
