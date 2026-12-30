@@ -14,13 +14,13 @@ requires-python = ">=3.12"
 # Exact pins: DermAI is an application, not a library. PyTorch is installed separately from
 # ai/requirements.txt because its package index depends on the machine (CPU or CUDA).
 dependencies = [
-    "fastapi==0.168.3",
+    "fastapi==0.168.4",
     "uvicorn[standard]==0.58.0",
     "pydantic-settings==2.16.4",
     "SQLAlchemy==2.1.10",
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.10",
-    "python-multipart==0.0.36",
+    "psycopg[binary]==3.3.11",
+    "python-multipart==0.0.37",
     "Pillow==13.0.0",
     "numpy==2.5.5",
     "opencv-python-headless==5.1.0.95",
@@ -39,7 +39,7 @@ dev = [
 ]
 # Exporting the trained checkpoint to ONNX (scripts/export-browser-model.py).
 export = [
-    "onnx==1.23.2",
+    "onnx==1.24.0",
     "onnxruntime==1.32.0",
     "psutil==7.2.2",
 ]
